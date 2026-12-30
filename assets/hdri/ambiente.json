@@ -8,5 +8,5 @@
     "casca": "bark_brown_01"
   },
   "hdri": "sunset_forest_1k.hdr",
-  "local": false
+  "local": true
 }

@@ -21,9 +21,9 @@ Use os botões no canto inferior direito ou as teclas **1** e **2**. A troca man
 - **A · Original** usa as texturas da primeira cena.
 - **B · Poly Haven** carrega os materiais 1k e a luz de ambiente `sunset_forest`. Desmarque **Luz HDRI** para comparar as texturas sob a mesma iluminação de A.
 
-O navegador busca o conjunto B no Poly Haven na primeira seleção quando `local` é `false` em `assets/hdri/ambiente.json`. Se falhar, A continua jogável e B permite tentar de novo. Depois da importação local, os arquivos das duas versões vêm do próprio projeto.
+O projeto inclui os dois conjuntos. O navegador baixa os mapas de B e o HDRI do próprio site na primeira seleção de B e os reutiliza até recarregar a página.
 
-## Importar para uso local
+## Atualizar materiais do Poly Haven
 
 As fontes CC0 estão listadas em [CREDITOS.md](CREDITOS.md). Para importar o conjunto 1k em uma máquina com acesso ao Poly Haven, execute na raiz:
 
@@ -37,4 +37,4 @@ O importador confere cada download com o catálogo, converte as texturas de cor,
 
 ## GitHub Pages
 
-O conteúdo é estático e usa caminhos relativos. A origem prevista em **Settings → Pages → Deploy from a branch** é `main`, pasta `/ (root)`. Não há etapa de build.
+O [jogo publicado](https://renbatista.github.io/jogo-orixas-web/) usa a raiz da branch `main` como origem no GitHub Pages. Os caminhos são relativos.
