@@ -1,4 +1,3 @@
-import { comparacao } from './comparacao.js';
 import * as T from 'three';
 import { criarCena } from './cena.js';
 import { criarCamera } from './camera.js';
@@ -40,9 +39,7 @@ async function iniciar() {
     ajustar();
     render.setSize(innerWidth, innerHeight, false);
   }
-  const comparar = new URLSearchParams(location.search).has('comparar');
-  const { cena, atualizar, aplicar } = await criarCena(leve, comparar);
-  if (comparar) comparacao(aplicar);
+  const { cena, atualizar } = await criarCena(leve);
   const direcao = controles(document.querySelector('#joystick'));
   let ativo = false;
   let anterior = performance.now(), proximoSave = 0, andava = false;

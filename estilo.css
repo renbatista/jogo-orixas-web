@@ -92,54 +92,8 @@ output:empty { display: none; }
   header svg { width: 42px; }
 }
 
-#comparacao {
-  position: fixed;
-  z-index: 1;
-  bottom: max(env(safe-area-inset-bottom), var(--margem));
-  right: max(env(safe-area-inset-right), var(--margem));
-  text-align: right;
-}
-.opcoes, #comparacao label {
-  background: #0d1715e8;
-  border: 1px solid #f5dba873;
-  border-radius: 24px;
-  box-shadow: 0 2px 9px #05090655;
-}
-.opcoes { display: flex; padding: 3px; }
-.opcoes button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  background: transparent;
-  border-color: transparent;
-  border-radius: 20px;
-  font: 16px Georgia, serif;
-  padding: 0 13px;
-  min-height: 38px;
-  cursor: pointer;
-}
-.opcoes b { font: bold 12px system-ui; color: var(--ouro); }
-.opcoes [aria-pressed="true"] { background: #f2d39b; color: #241a10; }
-.opcoes [aria-pressed="true"] b { color: #704b1e; }
-.opcoes button:hover, .opcoes button:focus-visible { border-color: var(--ouro); }
-#comparacao label:not([hidden]) {
-  display: flex;
-  width: fit-content;
-  max-width: min(240px, 48vw);
-  margin: 0 0 8px auto;
-  padding: 8px 13px;
-  align-items: center;
-  gap: 6px;
-  font-size: 15px;
-}
-#comparacao input { margin: 0; accent-color: var(--ouro); }
 @media (max-width: 680px) {
-  .opcoes button { padding: 0 8px; gap: 4px; font-size: 14px; }
   #teclado { display: none; }
-}
-@media (max-width: 355px) {
-  .opcoes button { flex-direction: column; gap: 1px; font-size: 13px; }
 }
 [hidden] { display: none !important; }
 button { cursor: pointer; font-family: inherit; touch-action: manipulation; }
@@ -231,7 +185,6 @@ aside > span { font-size: 11px; margin-bottom: 4px; }
   content: ''; background: linear-gradient(#04091080,transparent 22%,transparent 77%,#04091069);
 }
 #aviso { pointer-events: none; }
-#comparacao { bottom: calc(var(--margem) + 94px); }
 body.ferido::after { box-shadow: inset 0 0 65px #a41c13ae; }
 body.retorno::after { background: #0c1016b0; }
 @media (any-pointer: coarse) {
@@ -241,7 +194,6 @@ body.retorno::after { background: #0c1016b0; }
     box-shadow: inset 0 0 0 6px #ffe0a11e; background: #131614bf; font-size: 18px;
   }
   #acao:active { background: #6b3f21; }
-  #comparacao { bottom: calc(var(--margem) + 108px); }
 }
 @media (max-width: 680px) {
   header { gap: 6px; }

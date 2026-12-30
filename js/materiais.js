@@ -13,29 +13,18 @@ async function mapa(url, cor = false, casca = false) {
   return imagem;
 }
 
-async function carregarOriginais() {
-  const conjuntos = await Promise.all(chaves.map(async chave => {
-    const base = './assets/texturas/' + chave;
-    const [map, normalMap] = await Promise.all([
-      mapa(base + '.webp', true, chave === 'casca'),
-      mapa(base + '-n.webp', false, chave === 'casca'),
-    ]);
-    return [chave, { map, normalMap, roughnessMap: null }];
-  }));
-  return Object.fromEntries(conjuntos);
-}
-
-export async function materiais(cena, comparar) {
+export async function materiais(cena) {
   const m = {};
-  const [polyHaven, originais, folhas] = await Promise.all([
+  const [polyHaven, folhas] = await Promise.all([
     carregarPolyHaven(mapa),
-    comparar ? carregarOriginais() : null,
     mapa('./assets/texturas/folhas.webp', true),
   ]);
   for (const chave of chaves) {
     m[chave] = new T.MeshStandardMaterial({
+      ...polyHaven.mapas[chave],
       color: chave === 'casca' ? 0x918e89 : chave === 'ferro' ? 0xb2d4d3 : 0xffffff,
       normalScale: new T.Vector2(0.65, 0.65),
+      roughness: 1,
       metalness: chave === 'ferro' ? 0.26 : 0,
     });
   }
@@ -45,20 +34,9 @@ export async function materiais(cena, comparar) {
   m.simples = new T.MeshStandardMaterial({ roughness: 0.87 });
   m.luz = new T.MeshBasicMaterial({ color: 0xffdf82, toneMapped: false });
   m.luz.color.multiplyScalar(2);
-  // As malhas existentes compartilham estes materiais. Trocar só os mapas
-  // preserva a câmera, a vegetação, as cores dos vértices e o personagem.
-  function aplicar(usarPolyHaven, usarHDRI) {
-    const mapas = usarPolyHaven ? polyHaven.mapas : originais;
-    for (const chave of chaves) {
-      Object.assign(m[chave], mapas[chave]);
-      m[chave].roughness = usarPolyHaven ? 1 : 0.89;
-      m[chave].needsUpdate = true;
-    }
-    cena.environment = usarPolyHaven && usarHDRI ? polyHaven.ambiente : null;
-    cena.environmentIntensity = cena.environment ? 0.55 : 1;
-  }
-  aplicar(true, true);
-  return { m, aplicar };
+  cena.environment = polyHaven.ambiente;
+  cena.environmentIntensity = 0.55;
+  return m;
 }
 
 // Gradiente com borda transparente para sombra de contato, luz e poeira.

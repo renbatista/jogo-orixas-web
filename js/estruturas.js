@@ -52,7 +52,7 @@ export function estruturas(mundo, materiais) {
       const py = 0.22 + i * 0.28 + sorte(-0.05, 0.05);
       const pz = sorte(-0.24, 0.34);
       const tam = sorte(0.16, 0.28);
-      por('rocha', m.simples, [px, py, pz], [tam, tam * 0.85, tam * 0.7],
+      por('rocha', m.ferro, [px, py, pz], [tam, tam * 0.85, tam * 0.7],
         i % 2 ? oxido : oxidoEscuro, [sorte(), sorte(), sorte()]);
     }
     por('bloco', m.pedra, [x, 2.41, 0], [1.02, 0.16, 1.05]);
@@ -62,7 +62,7 @@ export function estruturas(mundo, materiais) {
       grade.por('bloco', m.ferro, [1.5 * lado, y, 0], [2.94, 0.26, 0.24], oxido);
       por('bloco', m.ferro, [x, y, 0], [0.88, 0.15, 0.9]);
       for (let j = 0; j < 6; j++) {
-        grade.por('rocha', m.simples, [(0.19 + j * 0.52) * lado, y, 0.148],
+        grade.por('rocha', m.ferro, [(0.19 + j * 0.52) * lado, y, 0.148],
           [0.14, 0.12, 0.08], j % 2 ? oxidoVivo : oxidoEscuro);
       }
     }
@@ -79,7 +79,7 @@ export function estruturas(mundo, materiais) {
     }
     for (let j = 0; j <= 20; j++) {
       const p = j / 20;
-      grade.por('elo', m.simples, [lado * (1.93 * p + 0.043), 1.01 + 0.66 * p * p, 0.21],
+      grade.por('elo', m.ferro, [lado * (1.93 * p + 0.043), 1.01 + 0.66 * p * p, 0.21],
         [0.175, 0.108, 0.144], j % 2 ? oxidoEscuro : oxidoVivo, [j % 2, 0, lado * p * 0.6]);
     }
     // Crostas orgânicas de ferrugem viva presas à grade.
@@ -88,7 +88,7 @@ export function estruturas(mundo, materiais) {
       const ry = sorte(0.28, 1.9);
       const rz = sorte(-0.12, 0.22);
       const s = sorte(0.12, 0.28);
-      grade.por('rocha', m.simples, [rx, ry, rz], [s, s * sorte(0.7, 1.25), s * 0.85],
+      grade.por('rocha', m.ferro, [rx, ry, rz], [s, s * sorte(0.7, 1.25), s * 0.85],
         j % 3 === 0 ? oxidoVivo : j % 3 === 1 ? oxido : oxidoEscuro, [sorte(), sorte(), sorte()]);
     }
     for (let j = 0; j < 2; j++) {
@@ -100,12 +100,12 @@ export function estruturas(mundo, materiais) {
       }
     }
   }
-  grade.por('elo', m.simples, [0, 1.11, 0.3], [0.31, 0.42, 0.4], oxidoEscuro);
-  grade.por('bloco', m.simples, [0, 0.94, 0.32], [0.43, 0.36, 0.16], oxidoVivo);
+  grade.por('elo', m.ferro, [0, 1.11, 0.3], [0.31, 0.42, 0.4], oxidoEscuro);
+  grade.por('bloco', m.ferro, [0, 0.94, 0.32], [0.43, 0.36, 0.16], oxidoVivo);
   grade.por('bloco', m.simples, [0, 0.93, 0.41], [0.056, 0.135, 0.024], 0x261519);
   for (let i = 0; i < 6; i++) {
     const a = i * 1.05;
-    grade.por('rocha', m.simples, [Math.cos(a) * 0.32, 0.98 + Math.sin(a) * 0.25, 0.3],
+    grade.por('rocha', m.ferro, [Math.cos(a) * 0.32, 0.98 + Math.sin(a) * 0.25, 0.3],
       [0.18, 0.16, 0.14], i % 2 ? oxidoVivo : oxido, [sorte(), sorte(), sorte()]);
   }
 
@@ -203,11 +203,11 @@ function forja({ cena, m, por, escurecer, sorte }, lampiao, halo) {
   }
   // Bigorna sobre um cepo na varanda.
   por('tronco', m.casca, [x - 2.25, 0.74, z + 2.45], [0.82, 0.88, 0.82]);
-  bloco(m.simples, -2.25, 1.22, 2.45, [0.69, 0.14, 0.47], 0x312622);
-  bloco(m.simples, -2.25, 1.41, 2.45, [0.38, 0.32, 0.34], 0x221c19);
-  bloco(m.simples, -2.25, 1.64, 2.45, [0.97, 0.23, 0.4], 0x241f1d);
-  por('tronco', m.simples, [x - 2.88, 1.61, z + 2.45], [0.21, 0.34, 0.21],
-    0x261c19, [0, 0, Math.PI / 2]);
+  bloco(m.ferro, -2.25, 1.22, 2.45, [0.69, 0.14, 0.47], 0x5b514c);
+  bloco(m.ferro, -2.25, 1.41, 2.45, [0.38, 0.32, 0.34], 0x4a4340);
+  bloco(m.ferro, -2.25, 1.64, 2.45, [0.97, 0.23, 0.4], 0x524b48);
+  por('tronco', m.ferro, [x - 2.88, 1.61, z + 2.45], [0.21, 0.34, 0.21],
+    0x4e4642, [0, 0, Math.PI / 2]);
   lampiao(x - 3.44, 2.24, z + 2.94);
 
   return { brilho: brilhoForja, sprite: spriteForja, luz: luzForja };

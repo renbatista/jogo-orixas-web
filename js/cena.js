@@ -118,11 +118,11 @@ function poeira(cena, sorte, leve) {
   };
 }
 
-export async function criarCena(leve, comparar) {
+export async function criarCena(leve) {
   const cena = new T.Scene();
   iluminar(cena, leve);
   feixes(cena);
-  const { m, aplicar } = await materiais(cena, comparar);
+  const m = await materiais(cena);
   const g = construtor(cena, m);
   const atores = await personagens(cena, g.sombra);
   const { grade, animar: animarEstruturas } = estruturas(cena, m);
@@ -141,5 +141,5 @@ export async function criarCena(leve, comparar) {
     vento(t, fechada);
     return mudou;
   }
-  return { cena, atualizar, aplicar };
+  return { cena, atualizar };
 }
