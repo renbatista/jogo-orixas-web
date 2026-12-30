@@ -1,0 +1,194 @@
+{
+  "personagem": "Protagonista Jogo de Orixas",
+  "pixellab_character_id": "c20e3f3c-1668-42da-a229-836b969c41ad",
+  "estilo": "pixel art 16 bits",
+  "animacoes": {
+    "andando": {
+      "south": {
+        "arquivo": "andando-south.png",
+        "quadros": 8,
+        "celula": [
+          172,
+          172
+        ]
+      },
+      "east": {
+        "arquivo": "andando-east.png",
+        "quadros": 8,
+        "celula": [
+          180,
+          180
+        ]
+      },
+      "north": {
+        "arquivo": "andando-north.png",
+        "quadros": 8,
+        "celula": [
+          172,
+          172
+        ]
+      },
+      "west": {
+        "arquivo": "andando-west.png",
+        "quadros": 8,
+        "celula": [
+          180,
+          180
+        ]
+      }
+    },
+    "golpe": {
+      "south": {
+        "arquivo": "golpe-south.png",
+        "quadros": 8,
+        "celula": [
+          172,
+          172
+        ]
+      },
+      "east": {
+        "arquivo": "golpe-east.png",
+        "quadros": 8,
+        "celula": [
+          180,
+          180
+        ]
+      },
+      "north": {
+        "arquivo": "golpe-north.png",
+        "quadros": 8,
+        "celula": [
+          172,
+          172
+        ]
+      },
+      "west": {
+        "arquivo": "golpe-west.png",
+        "quadros": 8,
+        "celula": [
+          180,
+          180
+        ]
+      }
+    },
+    "parado": {
+      "south": {
+        "arquivo": "parado-south.png",
+        "quadros": 8,
+        "celula": [
+          172,
+          172
+        ]
+      },
+      "east": {
+        "arquivo": "parado-east.png",
+        "quadros": 8,
+        "celula": [
+          180,
+          180
+        ]
+      },
+      "north": {
+        "arquivo": "parado-north.png",
+        "quadros": 8,
+        "celula": [
+          172,
+          172
+        ]
+      },
+      "west": {
+        "arquivo": "parado-west.png",
+        "quadros": 8,
+        "celula": [
+          180,
+          180
+        ]
+      }
+    },
+    "pulando": {
+      "south": {
+        "arquivo": "pulando-south.png",
+        "quadros": 9,
+        "celula": [
+          172,
+          172
+        ]
+      },
+      "east": {
+        "arquivo": "pulando-east.png",
+        "quadros": 9,
+        "celula": [
+          180,
+          180
+        ]
+      },
+      "north": {
+        "arquivo": "pulando-north.png",
+        "quadros": 9,
+        "celula": [
+          172,
+          172
+        ]
+      },
+      "west": {
+        "arquivo": "pulando-west.png",
+        "quadros": 9,
+        "celula": [
+          180,
+          180
+        ]
+      }
+    },
+    "recebendo-dano": {
+      "south": {
+        "arquivo": "recebendo-dano-south.png",
+        "quadros": 9,
+        "celula": [
+          172,
+          172
+        ]
+      },
+      "east": {
+        "arquivo": "recebendo-dano-east.png",
+        "quadros": 9,
+        "celula": [
+          180,
+          180
+        ]
+      },
+      "north": {
+        "arquivo": "recebendo-dano-north.png",
+        "quadros": 9,
+        "celula": [
+          172,
+          172
+        ]
+      },
+      "west": {
+        "arquivo": "recebendo-dano-west.png",
+        "quadros": 9,
+        "celula": [
+          180,
+          180
+        ]
+      }
+    }
+  },
+  "rotacoes": {
+    "arquivo": "rotacoes-8-direcoes.png",
+    "ordem": [
+      "south",
+      "east",
+      "north",
+      "west",
+      "south-east",
+      "north-east",
+      "north-west",
+      "south-west"
+    ],
+    "celula": [
+      128,
+      128
+    ]
+  }
+}
