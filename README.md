@@ -24,7 +24,7 @@ python3 -m venv .venv
 .venv/bin/python scripts/polyhaven.py
 ```
 
-O importador confere cada download com o catálogo, converte as texturas de cor, normal OpenGL e rugosidade para WebP e mantém a iluminação em HDR. Só altera o manifesto `assets/hdri/ambiente.json` após receber o conjunto completo. Enquanto o manifesto estiver vazio, a cena usa os materiais provisórios originais e a iluminação local. Para publicar o novo conjunto, inclua o manifesto e os arquivos importados no commit.
+O importador confere cada download com o catálogo, converte as texturas de cor, normal OpenGL e rugosidade para WebP e mantém a iluminação em HDR. Após receber o conjunto completo, ativa o manifesto `assets/hdri/ambiente.json` e remove os 12 mapas provisórios. Antes de publicar, execute `.venv/bin/python scripts/polyhaven.py --verificar` para conferir o manifesto, os 18 mapas WebP, a resolução do HDRI e a ausência dos arquivos antigos. Inclua as remoções no commit junto com os arquivos importados.
 
 ## GitHub Pages
 
