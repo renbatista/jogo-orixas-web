@@ -20,14 +20,14 @@ function piso({ cena, m, sorte }, leve) {
     const campo = z > 7 && x > 5;
     const areia = x < -11 && z > 4;
     const tom = sorte(0.76, 1);
-    cores.push(tom * (campo ? 1.42 : 0.65), tom, tom * 0.58);
+    cores.push(tom * (campo ? 1.42 : 0.60), tom * (campo ? 1 : 0.90), tom * (campo ? 0.58 : 0.52));
     const d = distanciaEstrada(x, z);
     const areiaBorda = areia ? (margemMar(z) + 6 - x) : 0;
     const terreiro = Math.min(3.9 - Math.abs(x - 9), 4 - Math.abs(z + 3));
     const clareira = Math.max(...regioes.map(r => r.raio - Math.hypot(r.x - x, r.z - z)));
     const peso = Math.max(2.35 - d, 4.25 - Math.hypot(x, z - 1), terreiro, clareira, areiaBorda);
     const alfa = Math.max(0, Math.min(1, peso + sorte(-0.45, 0.35)));
-    const brilho = areia ? 2.4 : 1.24;
+    const brilho = areia ? 2.25 : 1.34;
     terra.push(brilho * tom, brilho * tom * 0.89, brilho * tom * 0.75, alfa);
     trilha.attributes.position.setY(i, y + 0.067);
     trilha.attributes.uv.setXY(i, x / 5, -z / 5);

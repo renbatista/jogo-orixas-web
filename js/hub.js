@@ -94,8 +94,14 @@ function arvore(g) {
     ramo([x, 2.15, z], [x + 2.7 * dx, -0.18, z + 2.7 * dz], 0.72);
     for (let j = 0; j < 5; j++) {
       const r = sorte(0.4, 4.3);
-      por('plano', m.copa, [x + r * dx, h + 1 - r * 0.19, z + r * dz], [5.7, 4.9, 1],
-        j % 2 ? 0x8ba453 : 0x50753b, [sorte(-1.72, -0.2), sorte(-1, 1), a]);
+      const oeste = dx < -0.15;
+      const corCopa = j === 0
+        ? 0x2f5334
+        : j === 1 || j === 2
+          ? 0x4e753b
+          : oeste ? 0xc6a046 : 0xa8b44c;
+      por('plano', m.copa, [x + r * dx, h + 1 - r * 0.19, z + r * dz], [5.9, 5.1, 1],
+        corCopa, [sorte(-1.72, -0.2), sorte(-1, 1), a]);
     }
   }
   for (let i = 0; i < 50; i++) {
@@ -118,10 +124,10 @@ export function hub(g) {
     por('bloco', m.luz, [x, h, z], [0.24, 0.38, 0.24]);
     for (const y of [h - 0.21, h + 0.21]) por('bloco', m.ferro, [x, y, z], [0.37, 0.08, 0.37]);
     const brilho = new T.Sprite(new T.SpriteMaterial({
-      map: halo, color: 0xff912c, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false,
+      map: halo, color: 0xff9434, opacity: 0.84, blending: T.AdditiveBlending, depthWrite: false, toneMapped: false,
     }));
     brilho.position.set(x, h, z + 0.22);
-    brilho.scale.setScalar(2.6);
+    brilho.scale.setScalar(2.4);
     cena.add(brilho);
   }
 }

@@ -10,32 +10,32 @@ import { bloqueado } from './movimento.js';
 import { cancela } from './mapa.js';
 
 function iluminar(cena, leve) {
-  cena.background = new T.Color(0xffdaa0);
-  cena.fog = new T.Fog(0xffb56c, 37, 69);
-  cena.add(new T.HemisphereLight(0xffebc8, 0x93b7df, 1.05));
-  const sol = new T.DirectionalLight(0xffbc62, 5.5);
-  sol.position.set(-30, 39, -36);
-  sol.target.position.set(0, 0, 0);
+  cena.background = new T.Color(0xf6c58b);
+  cena.fog = new T.Fog(0xf2a55e, 34, 78);
+  cena.add(new T.HemisphereLight(0xffdfb0, 0x5c7398, 0.96));
+  const sol = new T.DirectionalLight(0xffa046, 5.8);
+  sol.position.set(-46, 23, -34);
+  sol.target.position.set(0, 0, -2);
   sol.castShadow = true;
-  Object.assign(sol.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, far: 112 });
+  Object.assign(sol.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 5, far: 135 });
   sol.shadow.mapSize.setScalar(leve ? 1024 : 2048);
-  sol.shadow.normalBias = 0.025;
-  sol.shadow.bias = -0.00025;
+  sol.shadow.normalBias = 0.03;
+  sol.shadow.bias = -0.0003;
   cena.add(sol, sol.target);
-  const contraluz = new T.DirectionalLight(0xffe0bd, 0.95);
-  contraluz.position.set(4, 4, 7);
+  const contraluz = new T.DirectionalLight(0xffd0a0, 0.78);
+  contraluz.position.set(12, 6, 14);
   cena.add(contraluz);
 }
 
 function feixes(cena) {
-  // Feixes entre as árvores no eixo da luz do fim da tarde.
+  // Feixes entre as árvores alinhados ao sol baixo do oeste-noroeste.
   const horizonte = new T.Sprite(new T.SpriteMaterial({
     map: radial([[0, 0.85], [0.13, 0.48], [0.41, 0.25], [1, 0]]),
-    color: 0xffb448, opacity: 0.38, fog: false, depthWrite: false,
+    color: 0xffa642, opacity: 0.34, fog: false, depthWrite: false,
     blending: T.AdditiveBlending, toneMapped: false,
   }));
-  horizonte.position.set(-3.7, 3.4, -13);
-  horizonte.scale.setScalar(15);
+  horizonte.position.set(-10.5, 4.2, -19);
+  horizonte.scale.setScalar(18);
   cena.add(horizonte);
   const faixa = document.createElement('canvas');
   faixa.width = 128;
@@ -57,35 +57,64 @@ function feixes(cena) {
   const textura = new T.CanvasTexture(faixa);
   const plano = new T.PlaneGeometry();
   for (const [x, z, tam, intensidade] of [
-    [-5.6, 2, 1.35, 0.13], [-4.5, 2, 0.32, 0.17], [-3.5, 2, 1.5, 0.2],
-    [-2.7, 1, 0.44, 0.12], [-1.5, 2, 1.3, 0.09], [-3.9, 8, 2.6, 0.14],
-    [-2.74, 8, 0.28, 0.11], [-4.6, 13, 2.9, 0.1], [1.2, -5, 1.8, 0.13],
+    // Estrada de Ogum e varanda da forja
+    [-19.5, -10.5, 1.8, 0.10], [-15.2, -9.2, 1.4, 0.12], [-11.5, -11.5, 2.1, 0.11],
+    [-13.0, -5.8, 1.3, 0.09],
+    // Encruzilhada e árvore grande
+    [-4.8, -5.5, 1.7, 0.12], [-1.8, -4.0, 2.2, 0.11], [1.6, -2.2, 1.6, 0.10],
+    [4.4, -4.8, 1.9, 0.09], [3.2, 2.6, 2.3, 0.08],
   ]) {
     const raio = new T.Mesh(plano, new T.MeshBasicMaterial({
-      map: textura, blending: T.AdditiveBlending, color: 0xffb249,
+      map: textura, blending: T.AdditiveBlending, color: 0xffaa44,
       transparent: true, depthWrite: false, opacity: intensidade, toneMapped: false, fog: false,
     }));
     raio.position.set(x, 4.9, z);
-    raio.scale.set(tam, 14, 1);
-    raio.rotation.set(-0.46, 0, 0.68);
+    raio.scale.set(tam, 15, 1);
+    raio.rotation.set(-0.48, 0, 0.86);
     cena.add(raio);
   }
 }
 
-function poeira(cena, sorte) {
-  const vertices = [];
-  for (let i = 0; i < 160; i++) vertices.push(sorte(-23, 23), sorte(0.25, 5), sorte(-20, 18));
-  const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
-  const particulas = new T.Points(geo, new T.PointsMaterial({
-    map: radial([[0, 1], [0.2, 1], [0.44, 0.23], [1, 0]]),
-    color: 0xffdd62, size: 0.131, blending: T.AdditiveBlending, transparent: true,
-    depthWrite: false, toneMapped: false,
-  }));
-  cena.add(particulas);
-  return t => {
-    particulas.position.set(Math.sin(t * 0.27), Math.sin(t * 0.55) * 0.25, Math.cos(t * 0.12));
-    particulas.rotation.z = Math.sin(t * 0.19) * 0.058;
+function poeira(cena, sorte, leve) {
+  const pontoTex = radial([[0, 1], [0.2, 1], [0.44, 0.23], [1, 0]]);
+
+  function camada(qtd, gerar, cor, tam, opacidade) {
+    const vertices = [];
+    for (let i = 0; i < qtd; i++) vertices.push(...gerar());
+    const geo = new T.BufferGeometry();
+    geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
+    const pontos = new T.Points(geo, new T.PointsMaterial({
+      map: pontoTex, color: cor, size: tam, opacity: opacidade,
+      blending: T.AdditiveBlending, transparent: true, depthWrite: false, toneMapped: false,
+    }));
+    cena.add(pontos);
+    return pontos;
+  }
+
+  const douradaA = camada(leve ? 60 : 130, () => [sorte(-26, 22), sorte(0.35, 5.2), sorte(-22, 16)], 0xffd86e, 0.17, 0.72);
+  const douradaB = camada(leve ? 50 : 110, () => [sorte(-26, 22), sorte(0.6, 6.0), sorte(-22, 16)], 0xffc668, 0.14, 0.62);
+  const ferrugem = camada(
+    leve ? 20 : 42,
+    () => [cancela.x + sorte(-4.2, 4.2), sorte(0.4, 3.0), cancela.z + sorte(-3.2, 3.2)],
+    0xff6b22, 0.13, 0.78,
+  );
+  const forja = camada(
+    leve ? 10 : 22,
+    () => [-20 + sorte(-1.5, 1.5), sorte(0.4, 2.4), -7.8 + sorte(-1.2, 1.2)],
+    0x45e5d2, 0.10, 0.74,
+  );
+
+  return (t, fechada) => {
+    douradaA.position.set(Math.sin(t * 0.24) * 1.15, Math.sin(t * 0.48) * 0.28, Math.cos(t * 0.14) * 0.85);
+    douradaA.rotation.z = Math.sin(t * 0.17) * 0.045;
+    douradaB.position.set(Math.cos(t * 0.19) * 0.95, Math.sin(t * 0.37 + 1.4) * 0.32, Math.sin(t * 0.16) * 0.75);
+    douradaB.rotation.z = Math.cos(t * 0.15) * 0.038;
+
+    ferrugem.visible = fechada;
+    if (fechada) {
+      ferrugem.position.set(Math.sin(t * 0.45) * 0.35, ((t * 0.18) % 0.65), Math.cos(t * 0.38) * 0.25);
+    }
+    forja.position.set(Math.sin(t * 0.6) * 0.18, ((t * 0.32) % 0.85), Math.cos(t * 0.5) * 0.14);
   };
 }
 
@@ -96,19 +125,20 @@ export async function criarCena(leve, comparar) {
   const { m, aplicar } = await materiais(cena, comparar);
   const g = construtor(cena, m);
   const atores = await personagens(cena, g.sombra);
-  const grade = estruturas(cena, m);
+  const { grade, animar: animarEstruturas } = estruturas(cena, m);
   const corrente = terreno(g, leve);
   hub(g);
   mata(g, leve);
   g.montar();
-  const vento = poeira(cena, g.sorte);
+  const vento = poeira(cena, g.sorte, leve);
   function atualizar(t, jogo, caminhada) {
     const fechada = bloqueado(cancela, jogo.poderes);
     const mudou = grade.visible !== fechada;
     grade.visible = fechada;
+    animarEstruturas(t, jogo);
     atores(jogo, t, caminhada);
     corrente(t);
-    vento(t);
+    vento(t, fechada);
     return mudou;
   }
   return { cena, atualizar, aplicar };

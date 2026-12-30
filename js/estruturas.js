@@ -4,7 +4,9 @@ import { construtor } from './geometria.js';
 import { cancela, forja as bigorna } from './mapa.js';
 
 const escuro = 0x523930;
-const oxido = 0xfed4a3;
+const oxido = 0xe85a18;
+const oxidoVivo = 0xff6e1f;
+const oxidoEscuro = 0x8f2d11;
 
 export function estruturas(mundo, materiais) {
   const cena = new T.Group();
@@ -25,13 +27,13 @@ export function estruturas(mundo, materiais) {
     por('tronco', m.ferro, [x, y + 0.29, z], [0.41, 0.13, 0.41], escuro);
     por('elo', m.ferro, [x, y + 0.4, z], [0.17, 0.17, 0.15]);
     const brilho = new T.Sprite(new T.SpriteMaterial({
-      map: halo, color: 0xff851c, blending: T.AdditiveBlending, opacity: 0.92,
+      map: halo, color: 0xff851c, blending: T.AdditiveBlending, opacity: 0.9,
       depthWrite: false, toneMapped: false,
     }));
     brilho.position.set(x, y, z + 0.18);
     brilho.scale.setScalar(2.15);
     cena.add(brilho);
-    const luz = new T.PointLight(0xff771f, 4, 3.6);
+    const luz = new T.PointLight(0xff771f, 3.8, 3.8);
     luz.position.set(x, y, z + 0.25);
     cena.add(luz);
   }
@@ -44,6 +46,15 @@ export function estruturas(mundo, materiais) {
       por('bloco', m.pedra, [x, 0.193 + i * 0.39, 0], [0.81, 0.376, 0.86],
         i % 2 ? 0xada590 : 0xccb599, [0, sorte(-0.04, 0.04), 0]);
     }
+    // Manchas discretas de ferrugem viva subindo na base interna dos pilares.
+    for (let i = 0; i < 5; i++) {
+      const px = x - lado * (0.34 + sorte(0.02, 0.1));
+      const py = 0.22 + i * 0.28 + sorte(-0.05, 0.05);
+      const pz = sorte(-0.24, 0.34);
+      const tam = sorte(0.16, 0.28);
+      por('rocha', m.simples, [px, py, pz], [tam, tam * 0.85, tam * 0.7],
+        i % 2 ? oxido : oxidoEscuro, [sorte(), sorte(), sorte()]);
+    }
     por('bloco', m.pedra, [x, 2.41, 0], [1.02, 0.16, 1.05]);
     por('bloco', m.ferro, [x, 2.54, 0], [0.83, 0.09, 0.85], escuro);
     lampiao(x, 2.83, 0);
@@ -51,7 +62,8 @@ export function estruturas(mundo, materiais) {
       grade.por('bloco', m.ferro, [1.5 * lado, y, 0], [2.94, 0.26, 0.24], oxido);
       por('bloco', m.ferro, [x, y, 0], [0.88, 0.15, 0.9]);
       for (let j = 0; j < 6; j++) {
-        grade.por('rocha', m.simples, [(0.19 + j * 0.52) * lado, y, 0.148], [0.1, 0.1, 0.062], 0x654132);
+        grade.por('rocha', m.simples, [(0.19 + j * 0.52) * lado, y, 0.148],
+          [0.14, 0.12, 0.08], j % 2 ? oxidoVivo : oxidoEscuro);
       }
     }
     for (const dir of [-1, 1]) {
@@ -62,13 +74,22 @@ export function estruturas(mundo, materiais) {
       const cx = (0.14 + j * 0.45) * lado;
       const topo = 2 - 0.22 * Math.sin(j * 0.52);
       const largura = j === 0 || j === 6 ? 0.2 : 0.072;
-      grade.por('bloco', m.ferro, [cx, topo * 0.5 + 0.085, -0.09], [largura, topo - 0.17, 0.18]);
-      grade.por('bloco', m.ferro, [cx, topo + 0.05, -0.09], [0.148, 0.148, 0.08], oxido, [0, 0, Math.PI / 4]);
+      grade.por('bloco', m.ferro, [cx, topo * 0.5 + 0.085, -0.09], [largura, topo - 0.17, 0.18], oxido);
+      grade.por('bloco', m.ferro, [cx, topo + 0.05, -0.09], [0.156, 0.156, 0.085], oxidoVivo, [0, 0, Math.PI / 4]);
     }
     for (let j = 0; j <= 20; j++) {
       const p = j / 20;
       grade.por('elo', m.simples, [lado * (1.93 * p + 0.043), 1.01 + 0.66 * p * p, 0.21],
-        [0.175, 0.108, 0.144], j % 2 ? 0x462d26 : 0xa05c34, [j % 2, 0, lado * p * 0.6]);
+        [0.175, 0.108, 0.144], j % 2 ? oxidoEscuro : oxidoVivo, [j % 2, 0, lado * p * 0.6]);
+    }
+    // Crostas orgânicas de ferrugem viva presas à grade.
+    for (let j = 0; j < 11; j++) {
+      const rx = lado * sorte(0.18, 2.75);
+      const ry = sorte(0.28, 1.9);
+      const rz = sorte(-0.12, 0.22);
+      const s = sorte(0.12, 0.28);
+      grade.por('rocha', m.simples, [rx, ry, rz], [s, s * sorte(0.7, 1.25), s * 0.85],
+        j % 3 === 0 ? oxidoVivo : j % 3 === 1 ? oxido : oxidoEscuro, [sorte(), sorte(), sorte()]);
     }
     for (let j = 0; j < 2; j++) {
       const cx = x + lado * (j + 1) * 1.6;
@@ -79,17 +100,48 @@ export function estruturas(mundo, materiais) {
       }
     }
   }
-  grade.por('elo', m.simples, [0, 1.11, 0.3], [0.31, 0.42, 0.4], 0x402b21);
-  grade.por('bloco', m.simples, [0, 0.94, 0.32], [0.41, 0.34, 0.15], 0xbf7637);
-  grade.por('bloco', m.simples, [0, 0.93, 0.4], [0.053, 0.13, 0.02], 0x261519);
+  grade.por('elo', m.simples, [0, 1.11, 0.3], [0.31, 0.42, 0.4], oxidoEscuro);
+  grade.por('bloco', m.simples, [0, 0.94, 0.32], [0.43, 0.36, 0.16], oxidoVivo);
+  grade.por('bloco', m.simples, [0, 0.93, 0.41], [0.056, 0.135, 0.024], 0x261519);
+  for (let i = 0; i < 6; i++) {
+    const a = i * 1.05;
+    grade.por('rocha', m.simples, [Math.cos(a) * 0.32, 0.98 + Math.sin(a) * 0.25, 0.3],
+      [0.18, 0.16, 0.14], i % 2 ? oxidoVivo : oxido, [sorte(), sorte(), sorte()]);
+  }
+
+  // Ponto de brilho laranja contido da ferrugem viva no centro da grade fechada.
+  const matFerrugemBrilho = new T.SpriteMaterial({
+    map: halo, color: 0xff6418, blending: T.AdditiveBlending, opacity: 0.52,
+    depthWrite: false, toneMapped: false,
+  });
+  const ferrugemBrilho = new T.Sprite(matFerrugemBrilho);
+  ferrugemBrilho.position.set(0, 1.05, 0.45);
+  ferrugemBrilho.scale.setScalar(2.35);
+  const ferrugemLuz = new T.PointLight(0xff5a18, 2.8, 5.5);
+  ferrugemLuz.position.set(0, 1.05, 0.55);
+  folhas.add(ferrugemBrilho, ferrugemLuz);
+
   escurecer(0, 0, 8, 1.2);
-  forja(g, lampiao);
+  const forjaAnim = forja(g, lampiao, halo);
   grade.montar();
   g.montar();
-  return folhas;
+
+  function animar(t) {
+    const pulsoForja = 0.5 + 0.5 * Math.sin(t * 1.9);
+    forjaAnim.brilho.opacity = 0.36 + pulsoForja * 0.16;
+    forjaAnim.sprite.scale.setScalar(2.25 + pulsoForja * 0.32);
+    forjaAnim.luz.intensity = 2.6 + pulsoForja * 1.05;
+
+    const pulsoFerrugem = 0.5 + 0.5 * Math.sin(t * 2.5 + 1.1);
+    matFerrugemBrilho.opacity = 0.42 + pulsoFerrugem * 0.18;
+    ferrugemBrilho.scale.setScalar(2.15 + pulsoFerrugem * 0.35);
+    ferrugemLuz.intensity = 2.35 + pulsoFerrugem * 0.9;
+  }
+
+  return { grade: folhas, animar };
 }
 
-function forja({ m, por, escurecer, sorte }, lampiao) {
+function forja({ cena, m, por, escurecer, sorte }, lampiao, halo) {
   const x = bigorna.x - cancela.x, z = bigorna.z - cancela.z - 3.6;
   const bloco = (mat, dx, y, dz, tam, cor, rot) => por('bloco', mat, [x + dx, y, z + dz], tam, cor, rot);
   escurecer(x, z, 12, 9);
@@ -118,9 +170,32 @@ function forja({ m, por, escurecer, sorte }, lampiao) {
   }
   bloco(m.madeira, 0, 3.12, 2.64, [7.84, 0.34, 0.32]);
   bloco(m.pedra, 0, 1.55, 1.26, [2.8, 2.9, 0.85]);
-  // Boca da forja apagada sob o arco de pedra.
-  bloco(m.simples, 0, 0.93, 1.72, [1.75, 1.24, 0.1], 0x090a0a);
-  por('tronco', m.simples, [x, 1.52, z + 1.71], [1.88, 0.21, 1.88], 0x090a0a, [Math.PI / 2, 0, 0]);
+
+  // Boca da forja apagada sob o arco de pedra com brilho azul-esverdeado contido.
+  bloco(m.simples, 0, 0.93, 1.72, [1.75, 1.24, 0.1], 0x070a0b);
+  por('tronco', m.simples, [x, 1.52, z + 1.71], [1.88, 0.21, 1.88], 0x070a0b, [Math.PI / 2, 0, 0]);
+  const matBrasaFria = new T.MeshBasicMaterial({ color: 0x2bc4b4, toneMapped: false });
+  const matBrasaClara = new T.MeshBasicMaterial({ color: 0x46e6d2, toneMapped: false });
+  for (let i = 0; i < 9; i++) {
+    const bx = sorte(-0.62, 0.62);
+    const by = 0.58 + sorte(0, 0.34);
+    const bz = 1.68 + sorte(0.02, 0.12);
+    const bt = sorte(0.09, 0.21);
+    por('rocha', i % 3 === 0 ? matBrasaClara : matBrasaFria,
+      [x + bx, by, z + bz], [bt * 1.25, bt * 0.72, bt], 0xffffff, [sorte(), sorte(), sorte()]);
+  }
+  const brilhoForja = new T.SpriteMaterial({
+    map: halo, color: 0x32d6c4, blending: T.AdditiveBlending, opacity: 0.44,
+    depthWrite: false, toneMapped: false,
+  });
+  const spriteForja = new T.Sprite(brilhoForja);
+  spriteForja.position.set(x, 1.02, z + 1.84);
+  spriteForja.scale.setScalar(2.4);
+  cena.add(spriteForja);
+  const luzForja = new T.PointLight(0x30d4c2, 3.0, 5.8);
+  luzForja.position.set(x, 1.08, z + 2.05);
+  cena.add(luzForja);
+
   for (let i = 0; i < 11; i++) {
     const a = Math.PI * i / 10;
     bloco(m.pedra, 1.04 * Math.cos(a), 1.52 + 1.04 * Math.sin(a), 1.79,
@@ -134,4 +209,6 @@ function forja({ m, por, escurecer, sorte }, lampiao) {
   por('tronco', m.simples, [x - 2.88, 1.61, z + 2.45], [0.21, 0.34, 0.21],
     0x261c19, [0, 0, Math.PI / 2]);
   lampiao(x - 3.44, 2.24, z + 2.94);
+
+  return { brilho: brilhoForja, sprite: spriteForja, luz: luzForja };
 }
