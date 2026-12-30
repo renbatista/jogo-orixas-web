@@ -10,7 +10,7 @@ Assets baixados em 30/12/2026 para o protótipo da fase de Ogum, licença CC0, s
 - https://polyhaven.com/a/bark_brown_01
 - https://polyhaven.com/a/sunset_forest
 
-O modo B usa essas seis texturas e o HDRI do [Poly Haven](https://polyhaven.com), sob licença [CC0](https://polyhaven.com/license). O modo A usa as texturas originais produzidas para esta fase. Os dois modos compartilham a folhagem e os sprites do projeto.
+As seis texturas PBR (cor, normal e rugosidade em WebP 1k) e o HDRI `sunset_forest` (1k) do [Poly Haven](https://polyhaven.com), sob licença [CC0](https://polyhaven.com/license), são o conjunto definitivo de materiais do mundo 3D. A textura de folhagem (`assets/texturas/folhas.webp`) e os sprites do projeto permanecem ativos.
 
 ## Referências e sprites do hub
 

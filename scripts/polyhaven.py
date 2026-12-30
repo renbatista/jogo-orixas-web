@@ -20,12 +20,6 @@ MANIFESTO = {'texturas': FONTES, 'hdri': HDRI, 'local': True}
 CANAIS = [('Diffuse', ''), ('nor_gl', '-n'), ('Rough', '-r')]
 
 
-def originais():
-    for chave in FONTES:
-        for sufixo in ('', '-n'):
-            yield ASSETS / 'texturas' / (chave + sufixo + '.webp')
-
-
 def verificar_hdr(dados):
     if b'-Y 512 +X 1024' not in dados[:4096].splitlines():
         raise ValueError('HDRI fora da resolução 1k esperada')
@@ -43,10 +37,7 @@ def verificar():
                 imagem.load()
                 if imagem.format != 'WEBP' or max(imagem.size) != 1024:
                     raise ValueError(f'Textura fora do padrão WebP 1k: {caminho}')
-    for caminho in originais():
-        with Image.open(caminho) as imagem:
-            imagem.load()
-    print('Comparação local conferida: 12 mapas originais, 18 mapas Poly Haven e HDRI 1k.')
+    print('Conjunto Poly Haven conferido: 18 mapas WebP 1k e HDRI 1k.')
 
 
 def obter(url):
@@ -85,7 +76,6 @@ def importar():
     verificar_hdr(dados_hdr)
     arquivos[ASSETS / 'hdri' / HDRI] = dados_hdr
 
-    # Os mapas da versão A permanecem disponíveis para a comparação.
     for destino, dados in arquivos.items():
         destino.write_bytes(dados)
     (ASSETS / 'hdri' / 'ambiente.json').write_text(json.dumps(MANIFESTO, indent=2) + '\n')

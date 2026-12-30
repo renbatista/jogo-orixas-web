@@ -25,15 +25,6 @@ Para conferir o prólogo sem perder uma partida salva, abra o jogo em janela pri
 
 Com Node.js 22 ou superior, rode `npm test` ou `node --test tests/*.test.js`. A suíte cobre movimento, continuidade das rotas, bloqueio por poder, forja, perseguição, dano, morte, restauração de conexões e leitura e gravação do save.
 
-## Comparar materiais
-
-Abra [a comparação A/B](https://renbatista.github.io/jogo-orixas-web/?comparar) ou acrescente `?comparar` ao endereço local. Use os botões ou as teclas **1** e **2**. O enquadramento e a posição se mantêm na troca.
-
-- **A · Original** usa as texturas da primeira cena.
-- **B · Poly Haven** é o padrão. Desmarque **Luz HDRI** para comparar as texturas sob a mesma iluminação de A.
-
-Os mapas de A só são carregados na comparação.
-
 ## Atualizar materiais do Poly Haven
 
 As fontes CC0 estão listadas em [CREDITOS.md](CREDITOS.md). Para importar o conjunto 1k em uma máquina com acesso ao Poly Haven, use os comandos abaixo na raiz do repositório.
@@ -44,7 +35,7 @@ python3 -m venv .venv
 .venv/bin/python scripts/polyhaven.py
 ```
 
-O importador confere cada download com o catálogo, converte as texturas de cor, normal OpenGL e rugosidade para WebP e mantém a iluminação em HDR. Após receber o conjunto completo, ativa o modo local no manifesto. Execute `.venv/bin/python scripts/polyhaven.py --verificar` para conferir os 12 mapas originais, os 18 mapas Poly Haven e a resolução do HDRI.
+O importador confere cada download com o catálogo, converte as texturas de cor, normal OpenGL e rugosidade para WebP e mantém a iluminação em HDR. Após receber o conjunto completo, ativa o modo local no manifesto. Execute `.venv/bin/python scripts/polyhaven.py --verificar` para conferir os 18 mapas Poly Haven e a resolução do HDRI.
 
 ## GitHub Pages
 
