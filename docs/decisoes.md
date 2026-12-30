@@ -5,3 +5,11 @@
 - 30/12/2026: sem estilo toon. Rota C misturada escolhida: mundo 3D PBR Poly Haven, personagens/entidades em sprite pixel art detalhado, câmera inclinada fixa estilo Octopath.
 - 30/12/2026: alinhamento Jorge (planejador/QA) / Antigravity (visual e cena) / Codex (código e sistemas) aprovado por Renan. Detalhe no AGENTS.md.
 - Fundamento religioso e itan: validação de Renan, ninguém inventa.
+
+## Hub jogável · decisões de Renan após a fase 1
+
+- O mundo passa a ser semiaberto e interligado. A encruzilhada liga os domínios em um mapa contínuo. O combate acontece em tempo real no próprio mapa.
+- A câmera inclinada fixa mostra uma área maior para leitura da batalha. Mantêm-se a ambientação aprovada da rota C, os materiais Poly Haven e os personagens em pixel art 16 bits. O conceito do hub orienta a distribuição dos marcos. O acabamento da cena fica com Antigravity.
+- Durante a raspagem de iniciação, a conexão não acontece. Uma ruptura leva a consciência do protagonista ao hub. A introdução é simbólica, sem detalhar nem transformar o rito em minijogo. A fala do guardião fica sujeita à validação de Renan.
+- O protagonista adulto usa roupa branca e fio de contas. Começa desarmado. A espada de Ogum é forjada para ele na Estrada de Ogum. O corte permite passar pela cancela de ferrugem.
+- A corrupção fecha os caminhos. Os constructos de ferrugem são adversários. As entidades ajudam e provam o protagonista. Um chefe representa a manifestação da corrupção.

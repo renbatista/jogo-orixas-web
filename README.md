@@ -1,31 +1,42 @@
-# Jogo de Orixás · Estrada de Ogum
+# Jogo de Orixás · Encruzilhada
 
-Fase 1 da rota C. Cena em Three.js com câmera fixa inclinada, protagonista provisório em pixel art e estrada interrompida pela cancela. A forja está apagada. A cancela permanece fechada nesta etapa.
+[**Jogar no navegador**](https://renbatista.github.io/jogo-orixas-web/)
+
+O hub liga a Estrada de Ogum, mata e rio, praia, pedreira, rio dourado e campo em um mapa contínuo. Os combates acontecem durante a exploração, com câmera inclinada fixa. A cena usa os materiais Poly Haven e o HDRI da fase 1. A fala do guardião é provisória e aguarda validação de Renan.
 
 ## Rodar
 
-Na raiz do repositório, com Python 3, execute `python3 -m http.server 3000 --bind 127.0.0.1` ou `npm start`. Abra http://127.0.0.1:3000/ em um navegador com WebGL 2. Os módulos precisam de HTTP. O Three.js está em `js/vendor/` e não há instalação de pacotes para jogar.
+Na raiz do repositório, com Python 3, execute `python3 -m http.server 3000 --bind 127.0.0.1` ou `npm start`. Abra http://127.0.0.1:3000/ em um navegador com WebGL 2. Os módulos precisam de HTTP. Three.js e os materiais estão no próprio site.
 
-- Mova o personagem com WASD, setas ou o joystick em tela sensível ao toque. Para ver a estrada inteira, prefira a orientação horizontal.
-- O jogo grava a posição ao parar ou sair da página em `jogo-orixas-save`. Se o navegador bloquear o armazenamento, ainda é possível jogar.
-- Para testar a colisão, caminhe em direção à cancela. Ao aparecer “Cancela fechada”, tente avançar na diagonal e depois recue. Recarregue a página para conferir a posição salva.
+## Jogar
+
+- Avance na introdução com Enter, clique ou toque. Caminhe com WASD, setas ou o joystick virtual. No celular, a orientação horizontal mostra mais do mapa. O modo leve reduz vegetação, resolução e sombras.
+- Use Espaço, J ou **Atacar** perto de um constructo. O golpe mira o mais próximo. O círculo alaranjado antecipa o ataque inimigo. Saia da área ou interrompa o golpe com um empurrão.
+- Siga pelo caminho acima das casas. A cancela bloqueia a estrada ao norte. Pegue o ramal à esquerda antes da cancela e use Espaço, J ou **Forjar** na varanda. A espada de Ogum concede o corte e libera a passagem. Atravesse a cancela para restaurar a conexão.
+- Nesta base jogável, derrotar o constructo de cada outra região restaura a conexão local. Cair em combate leva de volta à encruzilhada com vida cheia e o progresso conquistado.
+
+## Save local
+
+A chave `jogo-orixas-save` guarda a posição, a vida, os poderes e as conexões. O jogo grava durante o deslocamento, ao parar, ao mudar o progresso e ao sair da página. O save da cena antiga só continha coordenadas de outro mapa. Na primeira visita ao hub, a introdução abre e o novo formato passa a valer ao iniciar a jornada. Se o armazenamento estiver bloqueado, a partida dura até sair da página.
+
+Para conferir o prólogo sem perder uma partida salva, abra o jogo em janela privada.
 
 ## Testes
 
-Com Node.js 22 ou superior, rode `npm test` ou `node --test tests/*.test.js`. A suíte cobre colisão, deslizamento lateral, velocidade e persistência.
+Com Node.js 22 ou superior, rode `npm test` ou `node --test tests/*.test.js`. A suíte cobre movimento, continuidade das rotas, bloqueio por poder, forja, perseguição, dano, morte, restauração de conexões e leitura e gravação do save.
 
 ## Comparar materiais
 
-Use os botões no canto inferior direito ou as teclas **1** e **2**. A troca mantém o enquadramento e a posição do personagem.
+Abra [a comparação A/B](https://renbatista.github.io/jogo-orixas-web/?comparar) ou acrescente `?comparar` ao endereço local. Use os botões ou as teclas **1** e **2**. O enquadramento e a posição se mantêm na troca.
 
 - **A · Original** usa as texturas da primeira cena.
-- **B · Poly Haven** carrega os materiais 1k e a luz de ambiente `sunset_forest`. Desmarque **Luz HDRI** para comparar as texturas sob a mesma iluminação de A.
+- **B · Poly Haven** é o padrão. Desmarque **Luz HDRI** para comparar as texturas sob a mesma iluminação de A.
 
-O projeto inclui os dois conjuntos. O navegador baixa os mapas de B e o HDRI do próprio site na primeira seleção de B e os reutiliza até recarregar a página.
+Os mapas de A só são carregados na comparação.
 
 ## Atualizar materiais do Poly Haven
 
-As fontes CC0 estão listadas em [CREDITOS.md](CREDITOS.md). Para importar o conjunto 1k em uma máquina com acesso ao Poly Haven, execute na raiz:
+As fontes CC0 estão listadas em [CREDITOS.md](CREDITOS.md). Para importar o conjunto 1k em uma máquina com acesso ao Poly Haven, use os comandos abaixo na raiz do repositório.
 
 ```sh
 python3 -m venv .venv
