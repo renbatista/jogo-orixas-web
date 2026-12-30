@@ -15,13 +15,12 @@ FONTES = {
     'madeira': 'dark_wooden_planks', 'casca': 'bark_brown_01',
 }
 
-
 HDRI = 'sunset_forest_1k.hdr'
-MANIFESTO = {'texturas': FONTES, 'hdri': HDRI}
+MANIFESTO = {'texturas': FONTES, 'hdri': HDRI, 'local': True}
 CANAIS = [('Diffuse', ''), ('nor_gl', '-n'), ('Rough', '-r')]
 
 
-def provisorios():
+def originais():
     for chave in FONTES:
         for sufixo in ('', '-n'):
             yield ASSETS / 'texturas' / (chave + sufixo + '.webp')
@@ -44,10 +43,10 @@ def verificar():
                 imagem.load()
                 if imagem.format != 'WEBP' or max(imagem.size) != 1024:
                     raise ValueError(f'Textura fora do padrão WebP 1k: {caminho}')
-    for caminho in provisorios():
-        if caminho.exists():
-            raise ValueError(f'Textura provisória encontrada: {caminho}')
-    print('Conjunto local conferido: 18 mapas WebP 1k e HDRI sunset_forest 1k.')
+    for caminho in originais():
+        with Image.open(caminho) as imagem:
+            imagem.load()
+    print('Comparação local conferida: 12 mapas originais, 18 mapas Poly Haven e HDRI 1k.')
 
 
 def obter(url):
@@ -86,12 +85,10 @@ def importar():
     verificar_hdr(dados_hdr)
     arquivos[ASSETS / 'hdri' / HDRI] = dados_hdr
 
-    # Só desativa os mapas antigos depois de obter e validar todos os canais.
+    # Os mapas da versão A permanecem disponíveis para a comparação.
     for destino, dados in arquivos.items():
         destino.write_bytes(dados)
     (ASSETS / 'hdri' / 'ambiente.json').write_text(json.dumps(MANIFESTO, indent=2) + '\n')
-    for caminho in provisorios():
-        caminho.unlink(missing_ok=True)
 
 
 if __name__ == '__main__':

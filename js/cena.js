@@ -89,7 +89,7 @@ export async function criarCena(leve) {
   const cena = new T.Scene();
   iluminar(cena, leve);
   feixes(cena);
-  const [m, animar] = await Promise.all([materiais(cena), protagonista(cena)]);
+  const [{ m, prepararPolyHaven, aplicar }, animar] = await Promise.all([materiais(cena), protagonista(cena)]);
   const g = construtor(cena, m);
   estruturas(g);
   mata(g, leve);
@@ -103,5 +103,5 @@ export async function criarCena(leve) {
     animar(posicao, dx, dz);
     vento(t);
   }
-  return { cena, atualizar };
+  return { cena, atualizar, prepararPolyHaven, aplicar };
 }

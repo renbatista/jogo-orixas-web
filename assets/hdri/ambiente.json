@@ -1,1 +1,12 @@
-{}
+{
+  "texturas": {
+    "mata": "forest_ground_04",
+    "terra": "stony_dirt_path",
+    "pedra": "rustic_stone_wall_02",
+    "ferro": "rusty_metal_02",
+    "madeira": "dark_wooden_planks",
+    "casca": "bark_brown_01"
+  },
+  "hdri": "sunset_forest_1k.hdr",
+  "local": false
+}

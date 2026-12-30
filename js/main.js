@@ -1,3 +1,4 @@
+import { comparacao } from './comparacao.js';
 import * as T from 'three';
 import { criarCena } from './cena.js';
 import { criarCamera } from './camera.js';
@@ -36,7 +37,8 @@ async function iniciar() {
   }
   redimensionar();
   window.addEventListener('resize', redimensionar);
-  const { cena, atualizar } = await criarCena(leve);
+  const { cena, atualizar, prepararPolyHaven, aplicar } = await criarCena(leve);
+  comparacao(prepararPolyHaven, aplicar);
   const direcao = controles(document.querySelector('#joystick'));
   let posicao = carregar();
   let anterior = performance.now(), mudou = false;

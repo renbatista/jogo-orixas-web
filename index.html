@@ -27,6 +27,14 @@
     <span>ou</span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> Mover
   </div>
   <div id="joystick" aria-label="Controle de movimento"><div></div></div>
+  <section id="comparacao" aria-label="Comparar materiais" hidden>
+    <div id="estado" role="status"></div>
+    <label hidden><input id="hdri" type="checkbox" checked> Luz HDRI</label>
+    <div class="opcoes">
+      <button id="original" aria-pressed="true" aria-keyshortcuts="1"><b>A</b> Original</button>
+      <button id="polyhaven" aria-pressed="false" aria-keyshortcuts="2"><b>B</b> Poly Haven</button>
+    </div>
+  </section>
   <output id="aviso">Entrando na mata…</output>
   <script type="module" src="./js/main.js"></script>
 </body>

@@ -10,7 +10,7 @@ Assets baixados em 30/12/2026 para o protótipo da fase de Ogum, licença CC0, s
 - https://polyhaven.com/a/bark_brown_01
 - https://polyhaven.com/a/sunset_forest
 
-A lista acima identifica o conjunto de referência do protótipo. A licença dos materiais é [CC0](https://polyhaven.com/license). O manifesto `assets/hdri/ambiente.json` indica quais arquivos foram importados para a versão web. Os materiais provisórios com nomes em português, a folhagem e o sprite placeholder foram produzidos para esta fase.
+O modo B usa essas seis texturas e o HDRI do [Poly Haven](https://polyhaven.com), sob licença [CC0](https://polyhaven.com/license). O modo A usa as texturas originais produzidas para esta fase. Os dois modos compartilham a folhagem e o sprite provisório do projeto.
 
 ## Código
 

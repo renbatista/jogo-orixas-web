@@ -14,8 +14,8 @@ body::after {
   background: radial-gradient(ellipse, transparent 50%, #07151966 93%, #040c11aa),
               linear-gradient(#040c114d, transparent 20%, transparent 76%, #040c115e);
 }
-header, button, #teclado, #joystick, output { position: fixed; z-index: 1; }
-header, button {
+header, #tela, #teclado, #joystick, output { position: fixed; z-index: 1; }
+header, #tela {
   top: max(env(safe-area-inset-top), var(--margem));
   filter: drop-shadow(0 2px 4px #090c0c);
 }
@@ -46,7 +46,7 @@ button, kbd, #joystick {
   border: 1px solid #f5dba883;
   color: inherit;
 }
-button {
+#tela {
   right: max(env(safe-area-inset-right), var(--margem));
   cursor: pointer;
   width: 44px;
@@ -105,4 +105,56 @@ output:empty { display: none; }
   :root { --margem: 14px; }
   header svg { width: 42px; }
   h1 { font-size: 20px; }
+}
+
+#comparacao {
+  position: fixed;
+  z-index: 1;
+  bottom: max(env(safe-area-inset-bottom), var(--margem));
+  right: max(env(safe-area-inset-right), var(--margem));
+  text-align: right;
+}
+.opcoes, #comparacao label, #estado {
+  background: #0d1715e8;
+  border: 1px solid #f5dba873;
+  border-radius: 24px;
+  box-shadow: 0 2px 9px #05090655;
+}
+.opcoes { display: flex; padding: 3px; }
+.opcoes button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: transparent;
+  border-color: transparent;
+  border-radius: 20px;
+  font: 16px Georgia, serif;
+  padding: 0 13px;
+  min-height: 38px;
+  cursor: pointer;
+}
+.opcoes b { font: bold 12px system-ui; color: var(--ouro); }
+.opcoes [aria-pressed="true"] { background: #f2d39b; color: #241a10; }
+.opcoes [aria-pressed="true"] b { color: #704b1e; }
+.opcoes [aria-busy="true"] { cursor: progress; }
+.opcoes button:hover, .opcoes button:focus-visible { border-color: var(--ouro); }
+#comparacao label:not([hidden]), #estado:not(:empty) {
+  display: flex;
+  width: fit-content;
+  max-width: min(240px, 48vw);
+  margin: 0 0 8px auto;
+  padding: 8px 13px;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+}
+#comparacao input { margin: 0; accent-color: var(--ouro); }
+#estado:empty { display: none; }
+@media (max-width: 680px) {
+  .opcoes button { padding: 0 8px; gap: 4px; font-size: 14px; }
+  #teclado { display: none; }
+}
+@media (max-width: 355px) {
+  .opcoes button { flex-direction: column; gap: 1px; font-size: 13px; }
 }
