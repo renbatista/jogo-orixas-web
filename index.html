@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Estrada de Ogum · Jogo de Orixás</title>
+  <link rel="stylesheet" href="./estilo.css">
+  <link rel="icon" href="data:,">
+  <script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js"}}</script>
+</head>
+<body>
+  <canvas aria-label="Estrada na mata. Use WASD, setas ou o controle de toque para andar."></canvas>
+  <header>
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <path fill="#171912ce" stroke="currentColor" d="M32 2 62 32 32 62 2 32Z"/>
+      <path fill="none" stroke="currentColor" stroke-width=".6" d="M32 7 57 32 32 57 7 32Z"/>
+      <path fill="currentColor" d="M14 26h16v-3h17v6h-5q-7 6-2 10l4 2v2H25v-2l4-2q4-4-2-7-9-1-13-6Z"/>
+    </svg>
+    <h1>Estrada de Ogum</h1>
+  </header>
+  <button id="tela" aria-label="Tela cheia" title="Tela cheia" hidden>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+      <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/>
+    </svg>
+  </button>
+  <div id="teclado"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
+    <span>ou</span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> Mover
+  </div>
+  <div id="joystick" aria-label="Controle de movimento"><div></div></div>
+  <output id="aviso">Entrando na mata…</output>
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
