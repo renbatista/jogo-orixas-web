@@ -3,17 +3,21 @@ import { materiais, radial } from './materiais.js';
 import { construtor } from './geometria.js';
 import { estruturas } from './estruturas.js';
 import { mata } from './mata.js';
-import { protagonista } from './sprites.js';
+import { personagens } from './sprites.js';
+import { terreno } from './terreno.js';
+import { hub } from './hub.js';
+import { bloqueado } from './movimento.js';
+import { cancela } from './mapa.js';
 
 function iluminar(cena, leve) {
   cena.background = new T.Color(0xffdaa0);
-  cena.fog = new T.Fog(0xffb56c, 10.6, 46);
+  cena.fog = new T.Fog(0xffb56c, 37, 69);
   cena.add(new T.HemisphereLight(0xffebc8, 0x93b7df, 1.05));
   const sol = new T.DirectionalLight(0xffbc62, 5.5);
-  sol.position.set(-10, 13, -6);
-  sol.target.position.set(0, 0, 6);
+  sol.position.set(-30, 39, -36);
+  sol.target.position.set(0, 0, 0);
   sol.castShadow = true;
-  Object.assign(sol.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, far: 47 });
+  Object.assign(sol.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, far: 112 });
   sol.shadow.mapSize.setScalar(leve ? 1024 : 2048);
   sol.shadow.normalBias = 0.025;
   sol.shadow.bias = -0.00025;
@@ -70,7 +74,7 @@ function feixes(cena) {
 
 function poeira(cena, sorte) {
   const vertices = [];
-  for (let i = 0; i < 160; i++) vertices.push(sorte(-8, 8), sorte(0.25, 5), sorte(-5, 16));
+  for (let i = 0; i < 160; i++) vertices.push(sorte(-23, 23), sorte(0.25, 5), sorte(-20, 18));
   const geo = new T.BufferGeometry();
   geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
   const particulas = new T.Points(geo, new T.PointsMaterial({
@@ -85,23 +89,27 @@ function poeira(cena, sorte) {
   };
 }
 
-export async function criarCena(leve) {
+export async function criarCena(leve, comparar) {
   const cena = new T.Scene();
   iluminar(cena, leve);
   feixes(cena);
-  const [{ m, prepararPolyHaven, aplicar }, animar] = await Promise.all([materiais(cena), protagonista(cena)]);
+  const { m, aplicar } = await materiais(cena, comparar);
   const g = construtor(cena, m);
-  estruturas(g);
+  const atores = await personagens(cena, g.sombra);
+  const grade = estruturas(cena, m);
+  const corrente = terreno(g, leve);
+  hub(g);
   mata(g, leve);
   g.montar();
   const vento = poeira(cena, g.sorte);
-  const sombra = new T.Mesh(new T.PlaneGeometry(1.32, 0.86), g.sombra);
-  sombra.rotation.x = -Math.PI / 2;
-  cena.add(sombra);
-  function atualizar(t, posicao, dx, dz) {
-    sombra.position.set(posicao.x, 0.023, posicao.z);
-    animar(posicao, dx, dz);
+  function atualizar(t, jogo, caminhada) {
+    const fechada = bloqueado(cancela, jogo.poderes);
+    const mudou = grade.visible !== fechada;
+    grade.visible = fechada;
+    atores(jogo, t, caminhada);
+    corrente(t);
     vento(t);
+    return mudou;
   }
-  return { cena, atualizar, prepararPolyHaven, aplicar };
+  return { cena, atualizar, aplicar };
 }

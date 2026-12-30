@@ -10,7 +10,11 @@ Assets baixados em 30/12/2026 para o protótipo da fase de Ogum, licença CC0, s
 - https://polyhaven.com/a/bark_brown_01
 - https://polyhaven.com/a/sunset_forest
 
-O modo B usa essas seis texturas e o HDRI do [Poly Haven](https://polyhaven.com), sob licença [CC0](https://polyhaven.com/license). O modo A usa as texturas originais produzidas para esta fase. Os dois modos compartilham a folhagem e o sprite provisório do projeto.
+O modo B usa essas seis texturas e o HDRI do [Poly Haven](https://polyhaven.com), sob licença [CC0](https://polyhaven.com/license). O modo A usa as texturas originais produzidas para esta fase. Os dois modos compartilham a folhagem e os sprites do projeto.
+
+## Referências e sprites do hub
+
+Renan forneceu `conceito-hub.webp` para orientar a distribuição dos caminhos e `referencia-protagonista.webp` como referência do protagonista. Os sprites de implementação `assets/sprites/iniciado.png` e `assets/sprites/ferrugem.png` foram desenhados para este protótipo. As imagens de referência não são texturas do cenário.
 
 ## Código
 

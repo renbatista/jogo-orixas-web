@@ -13,34 +13,38 @@ async function mapa(url, cor = false, casca = false) {
   return imagem;
 }
 
-export async function materiais(cena) {
-  const m = {};
-  const originais = {};
-  await Promise.all(chaves.map(async chave => {
+async function carregarOriginais() {
+  const conjuntos = await Promise.all(chaves.map(async chave => {
     const base = './assets/texturas/' + chave;
     const [map, normalMap] = await Promise.all([
       mapa(base + '.webp', true, chave === 'casca'),
       mapa(base + '-n.webp', false, chave === 'casca'),
     ]);
-    originais[chave] = { map, normalMap, roughnessMap: null };
+    return [chave, { map, normalMap, roughnessMap: null }];
+  }));
+  return Object.fromEntries(conjuntos);
+}
+
+export async function materiais(cena, comparar) {
+  const m = {};
+  const [polyHaven, originais, folhas] = await Promise.all([
+    carregarPolyHaven(mapa),
+    comparar ? carregarOriginais() : null,
+    mapa('./assets/texturas/folhas.webp', true),
+  ]);
+  for (const chave of chaves) {
     m[chave] = new T.MeshStandardMaterial({
       color: chave === 'casca' ? 0x918e89 : chave === 'ferro' ? 0xb2d4d3 : 0xffffff,
       normalScale: new T.Vector2(0.65, 0.65),
-      ...originais[chave], roughness: 0.89,
       metalness: chave === 'ferro' ? 0.26 : 0,
     });
-  }));
+  }
   m.copa = new T.MeshLambertMaterial({
-    map: await mapa('./assets/texturas/folhas.webp', true), alphaTest: 0.42, side: T.DoubleSide,
+    map: folhas, alphaTest: 0.42, side: T.DoubleSide,
   });
   m.simples = new T.MeshStandardMaterial({ roughness: 0.87 });
   m.luz = new T.MeshBasicMaterial({ color: 0xffdf82, toneMapped: false });
   m.luz.color.multiplyScalar(2);
-  let polyHaven;
-  async function prepararPolyHaven() {
-    polyHaven ??= await carregarPolyHaven(mapa);
-  }
-
   // As malhas existentes compartilham estes materiais. Trocar só os mapas
   // preserva a câmera, a vegetação, as cores dos vértices e o personagem.
   function aplicar(usarPolyHaven, usarHDRI) {
@@ -53,7 +57,8 @@ export async function materiais(cena) {
     cena.environment = usarPolyHaven && usarHDRI ? polyHaven.ambiente : null;
     cena.environmentIntensity = cena.environment ? 0.55 : 1;
   }
-  return { m, prepararPolyHaven, aplicar };
+  aplicar(true, true);
+  return { m, aplicar };
 }
 
 // Gradiente com borda transparente para sombra de contato, luz e poeira.

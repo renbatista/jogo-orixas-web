@@ -4,7 +4,9 @@ import { criarCena } from './cena.js';
 import { criarCamera } from './camera.js';
 import { controles } from './controles.js';
 import { carregar, salvar } from './save.js';
-import { mover, frenteCancela } from './movimento.js';
+import { distancia } from './mapa.js';
+import { iniciarJornada, atualizarJogo } from './jornada.js';
+import { abrirIntroducao, prepararInterface, atualizarInterface } from './interface.js';
 
 const aviso = document.querySelector('#aviso');
 const tela = document.querySelector('#tela');
@@ -18,6 +20,9 @@ if (document.fullscreenEnabled) {
 }
 
 async function iniciar() {
+  const salvo = carregar();
+  const jogo = iniciarJornada(salvo);
+  abrirIntroducao(!salvo);
   const leve = matchMedia('(pointer: coarse)').matches;
   const render = new T.WebGLRenderer({
     canvas: document.querySelector('canvas'), antialias: !leve,
@@ -35,36 +40,58 @@ async function iniciar() {
     ajustar();
     render.setSize(innerWidth, innerHeight, false);
   }
-  redimensionar();
-  window.addEventListener('resize', redimensionar);
-  const { cena, atualizar, prepararPolyHaven, aplicar } = await criarCena(leve);
-  comparacao(prepararPolyHaven, aplicar);
+  const comparar = new URLSearchParams(location.search).has('comparar');
+  const { cena, atualizar, aplicar } = await criarCena(leve, comparar);
+  if (comparar) comparacao(aplicar);
   const direcao = controles(document.querySelector('#joystick'));
-  let posicao = carregar();
-  let anterior = performance.now(), mudou = false;
+  let ativo = false;
+  let anterior = performance.now(), proximoSave = 0, andava = false;
   function gravar() {
-    if (mudou) salvar(posicao);
-    mudou = false;
+    if (ativo) salvar(jogo);
   }
   window.addEventListener('pagehide', gravar);
-  document.addEventListener('visibilitychange', gravar);
-  render.setAnimationLoop(agora => {
-    const segundos = Math.min(0.1, Math.max(0, agora - anterior) / 1000);
-    anterior = agora;
-    const destino = mover(posicao, direcao(), segundos);
-    const dx = destino.x - posicao.x, dz = destino.z - posicao.z;
-    posicao = destino;
-    if (dx || dz) mudou = true;
-    else gravar();
-    seguir(posicao);
-    atualizar(agora / 1000, posicao, dx, dz);
-    const mensagem = posicao.z === frenteCancela ? 'Cancela fechada' : '';
-    if (aviso.textContent !== mensagem) aviso.textContent = mensagem;
+  document.addEventListener('visibilitychange', () => {
+    anterior = performance.now();
+    gravar();
+  });
+  function desenhar(t, passo) {
+    seguir(jogo);
+    if (atualizar(t, jogo, passo)) render.shadowMap.needsUpdate = true;
     render.render(cena, camera);
+  }
+  redimensionar();
+  desenhar(0, 0);
+  window.addEventListener('resize', () => {
+    redimensionar();
+    if (!ativo) desenhar(0, 0);
+  });
+  const consumirAcao = prepararInterface(!salvo, () => {
+    ativo = true;
+    anterior = performance.now();
+    atualizarInterface(jogo);
+    gravar();
+  });
+  render.setAnimationLoop(agora => {
+    if (!ativo || document.hidden) return;
+    const dt = Math.min(0.1, Math.max(0, agora - anterior) / 1000);
+    anterior = agora;
+    const antes = { x: jogo.x, z: jogo.z };
+    const vida = jogo.vida, poderes = jogo.poderes.length, conexoes = jogo.conexoes.length;
+    atualizarJogo(jogo, direcao(), consumirAcao(), dt);
+    const passo = distancia(antes, jogo);
+    if (vida !== jogo.vida || poderes !== jogo.poderes.length || conexoes !== jogo.conexoes.length
+        || (andava && !passo) || (passo && agora > proximoSave)) {
+      gravar();
+      proximoSave = agora + 1000;
+    }
+    andava = passo > 0;
+    atualizarInterface(jogo);
+    desenhar(agora / 1000, passo);
   });
 }
 
 iniciar().catch(erro => {
   console.error(erro);
+  document.querySelector('#intro').hidden = true;
   aviso.textContent = 'Falha ao abrir a cena. Confira o suporte a WebGL 2 e recarregue a página.';
 });

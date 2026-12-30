@@ -3,39 +3,74 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Estrada de Ogum · Jogo de Orixás</title>
+  <title>Encruzilhada · Jogo de Orixás</title>
   <link rel="stylesheet" href="./estilo.css">
   <link rel="icon" href="data:,">
   <script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js"}}</script>
 </head>
 <body>
-  <canvas aria-label="Estrada na mata. Use WASD, setas ou o controle de toque para andar."></canvas>
-  <header>
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <path fill="#171912ce" stroke="currentColor" d="M32 2 62 32 32 62 2 32Z"/>
-      <path fill="none" stroke="currentColor" stroke-width=".6" d="M32 7 57 32 32 57 7 32Z"/>
-      <path fill="currentColor" d="M14 26h16v-3h17v6h-5q-7 6-2 10l4 2v2H25v-2l4-2q4-4-2-7-9-1-13-6Z"/>
+  <canvas aria-label="Encruzilhada e caminhos dos domínios"></canvas>
+  <section id="intro" aria-labelledby="titulo" hidden>
+    <svg viewBox="0 0 600 880" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <path id="fenda" d="M383 -50 353 109 312 155 345 209 304 289 315 341 266 390 292 463 264 533 279 601 220 715 256 736 198 936"/>
+      </defs>
+      <g fill="none" stroke="#ffca70">
+        <use href="#fenda" stroke-width="55" opacity=".5" style="filter:blur(23px)"/>
+        <use href="#fenda" stroke-width="12" style="filter:blur(6px)"/>
+        <use href="#fenda" stroke="#fff7de" stroke-width="4"/>
+        <path d="M315 341 391 286 408 290 457 219 473 219 503 157 M266 390 207 350 202 314 160 304 121 243 M264 533 349 612 375 625 398 700 443 739 M345 209 356 163 398 131 M279 601 177 676 141 670 111 695 M220 715 111 801 89 796" stroke-width="1.3"/>
+      </g>
     </svg>
-    <h1>Estrada de Ogum</h1>
-  </header>
-  <button id="tela" aria-label="Tela cheia" title="Tela cheia" hidden>
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
-      <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/>
-    </svg>
-  </button>
-  <div id="teclado"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
-    <span>ou</span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> Mover
-  </div>
-  <div id="joystick" aria-label="Controle de movimento"><div></div></div>
-  <section id="comparacao" aria-label="Comparar materiais" hidden>
-    <div id="estado" role="status"></div>
-    <label hidden><input id="hdri" type="checkbox" checked> Luz HDRI</label>
-    <div class="opcoes">
-      <button id="original" aria-pressed="true" aria-keyshortcuts="1"><b>A</b> Original</button>
-      <button id="polyhaven" aria-pressed="false" aria-keyshortcuts="2"><b>B</b> Poly Haven</button>
+    <div class="figura" aria-hidden="true"></div>
+    <div class="narrativa">
+      <span class="legenda">Prólogo</span>
+      <h1 id="titulo">A ruptura</h1>
+      <p>Durante a raspagem de iniciação, você espera sentir a ligação com seu orixá. Só o silêncio responde.</p>
+      <p>Uma ruptura se abre. Sua consciência é levada até uma encruzilhada.</p>
+      <button class="avancar" id="atravessar" disabled>Carregando…</button>
     </div>
   </section>
-  <output id="aviso">Entrando na mata…</output>
+  <section id="dialogo" aria-labelledby="guardiao" hidden>
+    <span id="guardiao" class="legenda">Guardião da encruzilhada</span>
+    <p>“A corrupção fechou os caminhos. Restaure as conexões. Comece pela estrada à esquerda, além das casas. Na forja, a espada de Ogum será feita para você.”</p>
+    <div><small>Fala provisória · validação de Renan</small>
+      <button class="avancar" id="partir">Seguir caminho →</button>
+    </div>
+  </section>
+  <div id="jogo" hidden>
+    <header>
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <path fill="#171912ce" stroke="currentColor" d="M32 2 62 32 32 62 2 32Z"/>
+        <path fill="none" stroke="currentColor" stroke-width=".6" d="M32 7 57 32 32 57 7 32Z"/>
+        <path fill="none" stroke="currentColor" stroke-width="3" d="M19 19 45 45M19 45 45 19"/>
+        <circle cx="32" cy="32" r="6" stroke="currentColor" fill="#181311"/>
+      </svg>
+      <div><h1 id="lugar">Encruzilhada</h1>
+        <div class="vitalidade"><meter id="vida" min="0" max="100" value="100" aria-label="Vida"></meter><span id="numero"></span></div>
+      </div>
+    </header>
+    <aside><span id="progresso"></span><div class="objetivo">
+      <svg id="seta" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 10H17M11 4L17 10L11 16" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <span id="missao"></span>
+    </div></aside>
+    <button id="tela" aria-label="Tela cheia" title="Tela cheia" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+        <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/>
+      </svg>
+    </button>
+    <div id="teclado"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Mover <kbd>Espaço</kbd> <span id="golpe"></span></div>
+    <div id="joystick" aria-label="Controle de movimento"><div></div></div>
+    <button id="acao">Atacar</button>
+    <section id="comparacao" aria-label="Comparar materiais" hidden>
+      <label hidden><input id="hdri" type="checkbox" checked> Luz HDRI</label>
+      <div class="opcoes">
+        <button id="original" aria-pressed="false" aria-keyshortcuts="1"><b>A</b> Original</button>
+        <button id="polyhaven" aria-pressed="true" aria-keyshortcuts="2"><b>B</b> Poly Haven</button>
+      </div>
+    </section>
+  </div>
+  <output id="aviso">Carregando a encruzilhada…</output>
   <script type="module" src="./js/main.js"></script>
 </body>
 </html>

@@ -1,11 +1,20 @@
 import * as T from 'three';
 import { radial } from './materiais.js';
+import { construtor } from './geometria.js';
+import { cancela, forja as bigorna } from './mapa.js';
 
 const escuro = 0x523930;
 const oxido = 0xfed4a3;
 
-export function estruturas(g) {
-  const { cena, m, por, escurecer, sorte } = g;
+export function estruturas(mundo, materiais) {
+  const cena = new T.Group();
+  cena.position.set(cancela.x, 0, cancela.z);
+  mundo.add(cena);
+  const g = construtor(cena, materiais);
+  const folhas = new T.Group();
+  cena.add(folhas);
+  const grade = construtor(folhas, materiais);
+  const { m, por, escurecer, sorte } = g;
   const halo = radial([[0, 1], [0.13, 0.66], [0.35, 0.24], [0.72, 0.05], [1, 0]]);
   function lampiao(x, y, z) {
     por('bloco', m.luz, [x, y, z], [0.22, 0.38, 0.22]);
@@ -39,29 +48,29 @@ export function estruturas(g) {
     por('bloco', m.ferro, [x, 2.54, 0], [0.83, 0.09, 0.85], escuro);
     lampiao(x, 2.83, 0);
     for (const y of [0.52, 1.54]) {
-      por('bloco', m.ferro, [1.5 * lado, y, 0], [2.94, 0.26, 0.24], oxido);
+      grade.por('bloco', m.ferro, [1.5 * lado, y, 0], [2.94, 0.26, 0.24], oxido);
       por('bloco', m.ferro, [x, y, 0], [0.88, 0.15, 0.9]);
       for (let j = 0; j < 6; j++) {
-        por('rocha', m.simples, [(0.19 + j * 0.52) * lado, y, 0.148], [0.1, 0.1, 0.062], 0x654132);
+        grade.por('rocha', m.simples, [(0.19 + j * 0.52) * lado, y, 0.148], [0.1, 0.1, 0.062], 0x654132);
       }
     }
     for (const dir of [-1, 1]) {
-      por('bloco', m.ferro, [1.52 * lado, 1.03, dir * 0.055], [2.99, 0.16, 0.12],
+      grade.por('bloco', m.ferro, [1.52 * lado, 1.03, dir * 0.055], [2.99, 0.16, 0.12],
         oxido, [0, 0, dir * lado * 0.365]);
     }
     for (let j = 0; j < 7; j++) {
       const cx = (0.14 + j * 0.45) * lado;
       const topo = 2 - 0.22 * Math.sin(j * 0.52);
       const largura = j === 0 || j === 6 ? 0.2 : 0.072;
-      por('bloco', m.ferro, [cx, topo * 0.5 + 0.085, -0.09], [largura, topo - 0.17, 0.18]);
-      por('bloco', m.ferro, [cx, topo + 0.05, -0.09], [0.148, 0.148, 0.08], oxido, [0, 0, Math.PI / 4]);
+      grade.por('bloco', m.ferro, [cx, topo * 0.5 + 0.085, -0.09], [largura, topo - 0.17, 0.18]);
+      grade.por('bloco', m.ferro, [cx, topo + 0.05, -0.09], [0.148, 0.148, 0.08], oxido, [0, 0, Math.PI / 4]);
     }
     for (let j = 0; j <= 20; j++) {
       const p = j / 20;
-      por('elo', m.simples, [lado * (1.93 * p + 0.043), 1.01 + 0.66 * p * p, 0.21],
+      grade.por('elo', m.simples, [lado * (1.93 * p + 0.043), 1.01 + 0.66 * p * p, 0.21],
         [0.175, 0.108, 0.144], j % 2 ? 0x462d26 : 0xa05c34, [j % 2, 0, lado * p * 0.6]);
     }
-    for (let j = 0; j < 5; j++) {
+    for (let j = 0; j < 2; j++) {
       const cx = x + lado * (j + 1) * 1.6;
       por('bloco', m.madeira, [cx, 0.94, 0], [0.27, 1.95, 0.31], 0xbcb296, [0, 0, sorte(-0.12, 0.12)]);
       for (const y of [0.61, 1.26]) {
@@ -70,15 +79,18 @@ export function estruturas(g) {
       }
     }
   }
-  por('elo', m.simples, [0, 1.11, 0.3], [0.31, 0.42, 0.4], 0x402b21);
-  por('bloco', m.simples, [0, 0.94, 0.32], [0.41, 0.34, 0.15], 0xbf7637);
-  por('bloco', m.simples, [0, 0.93, 0.4], [0.053, 0.13, 0.02], 0x261519);
+  grade.por('elo', m.simples, [0, 1.11, 0.3], [0.31, 0.42, 0.4], 0x402b21);
+  grade.por('bloco', m.simples, [0, 0.94, 0.32], [0.41, 0.34, 0.15], 0xbf7637);
+  grade.por('bloco', m.simples, [0, 0.93, 0.4], [0.053, 0.13, 0.02], 0x261519);
   escurecer(0, 0, 8, 1.2);
   forja(g, lampiao);
+  grade.montar();
+  g.montar();
+  return folhas;
 }
 
 function forja({ m, por, escurecer, sorte }, lampiao) {
-  const x = 2.68, z = -9;
+  const x = bigorna.x - cancela.x, z = bigorna.z - cancela.z - 3.6;
   const bloco = (mat, dx, y, dz, tam, cor, rot) => por('bloco', mat, [x + dx, y, z + dz], tam, cor, rot);
   escurecer(x, z, 12, 9);
   bloco(m.pedra, 0, 1.55, -1.4, [7, 3.1, 4.6], 0x817561);
