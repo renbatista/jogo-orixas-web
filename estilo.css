@@ -160,11 +160,11 @@ p { margin: 0 0 0.9em; }
 .figura {
   position: absolute;
   height: min(36vh, 30vw);
-  aspect-ratio: 4/5;
+  aspect-ratio: 1 / 1;
   left: 70%;
   top: 60%;
   transform: translate(-50%,-50%);
-  background: url('./assets/sprites/iniciado.png') 0 0 / 500% 300%;
+  background: url('./assets/sprites/protagonista/rotacoes-8-direcoes.png') 0 0 / 800% 100%;
   image-rendering: pixelated;
   filter: drop-shadow(0 0 22px #ffc876) drop-shadow(0 10px 8px #170f0f);
 }
