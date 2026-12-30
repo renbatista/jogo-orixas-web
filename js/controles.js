@@ -8,6 +8,7 @@ export function controles(joystick) {
   let dedo = null;
 
   window.addEventListener('keydown', e => {
+    if (e.target.closest?.('dialog')) return;
     if (!(e.code in eixos) || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();
     teclas.add(e.code);

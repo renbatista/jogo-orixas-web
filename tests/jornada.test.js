@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { atacar, combater, ferir, vidaMaxima } from '../js/combate.js';
 import { atualizarJogo, iniciarJornada } from '../js/jornada.js';
 import { distancia, forja, inicio } from '../js/mapa.js';
-import { carregar, salvar } from '../js/save.js';
+import { apagarSave, carregar, salvar } from '../js/save.js';
 
 const parado = { x: 0, z: 0 };
 
@@ -60,16 +60,30 @@ test('morte retorna ao hub com vida cheia, poderes e conexões restauradas', () 
   assert.ok(!j.inimigos.some(e => e.id === 'mata'));
 });
 
-test('save recupera posição e progresso, valida o limite da cancela e ignora o mapa antigo', t => {
+function simularStorage(t) {
   const dados = new Map();
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
-    setItem: (k, v) => dados.set(k, v), getItem: k => dados.get(k),
+    setItem: (k, v) => dados.set(k, v), getItem: k => dados.get(k), removeItem: k => dados.delete(k),
   }});
   t.after(() => {
     if (original) Object.defineProperty(globalThis, 'localStorage', original);
     else delete globalThis.localStorage;
   });
+  return dados;
+}
+
+test('novo jogo apaga o save e volta ao prólogo', t => {
+  const dados = simularStorage(t);
+  salvar({ ...inicio, vida: 60, poderes: ['corte'], conexoes: ['ogum'] });
+  assert.ok(carregar());
+  apagarSave();
+  assert.equal(dados.size, 0);
+  assert.equal(carregar(), null);
+});
+
+test('save recupera posição e progresso, valida o limite da cancela e ignora o mapa antigo', t => {
+  const dados = simularStorage(t);
   const estado = { x: -12, z: -14, vida: 60, poderes: ['corte'], conexoes: ['ogum', 'praia'] };
   salvar(estado);
   assert.deepEqual([...dados.keys()], ['jogo-orixas-save']);

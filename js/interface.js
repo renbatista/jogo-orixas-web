@@ -37,6 +37,7 @@ export function prepararInterface(novo, aoComecar) {
   let pendente = false;
   obter('acao').onclick = () => { pendente = true; };
   window.addEventListener('keydown', e => {
+    if (obter('confirmar-novo').open || (e.code === 'Space' && e.target === obter('novo-jogo'))) return;
     if (obter('jogo').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Space' || e.code === 'KeyJ') {
       e.preventDefault();

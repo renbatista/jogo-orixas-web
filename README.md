@@ -19,6 +19,8 @@ Na raiz do repositório, com Python 3, execute `python3 -m http.server 3000 --bi
 
 A chave `jogo-orixas-save` guarda a posição, a vida, os poderes e as conexões. O jogo grava durante o deslocamento, ao parar, ao mudar o progresso e ao sair da página. O save da cena antiga só continha coordenadas de outro mapa. Na primeira visita ao hub, a introdução abre e o novo formato passa a valer ao iniciar a jornada. Se o armazenamento estiver bloqueado, a partida dura até sair da página.
 
+**Novo jogo** fica abaixo do botão de tela cheia. A confirmação pausa a partida. Use **Cancelar** ou Esc para voltar sem apagar o save. **Apagar e recomeçar** remove o progresso local e recarrega o prólogo sem poderes nem conexões.
+
 Para conferir o prólogo sem perder uma partida salva, abra o jogo em janela privada.
 
 ## Testes

@@ -4,6 +4,10 @@ import { vidaMaxima } from './combate.js';
 
 const chave = 'jogo-orixas-save';
 
+export function apagarSave() {
+  localStorage.removeItem(chave);
+}
+
 export function carregar() {
   try {
     const dados = JSON.parse(localStorage.getItem(chave));

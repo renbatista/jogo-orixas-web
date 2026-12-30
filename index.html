@@ -59,6 +59,15 @@
         <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/>
       </svg>
     </button>
+    <button id="novo-jogo" aria-haspopup="dialog">Novo jogo</button>
+    <dialog id="confirmar-novo" aria-labelledby="pergunta">
+      <p id="pergunta">Apagar o progresso e começar um novo jogo?</p>
+      <p id="erro-save" role="alert" hidden>Não foi possível apagar o progresso. Confira as permissões do navegador.</p>
+      <div>
+        <button id="cancelar" autofocus>Cancelar</button>
+        <button id="recomecar" class="avancar">Apagar e recomeçar</button>
+      </div>
+    </dialog>
     <div id="teclado"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Mover <kbd>Espaço</kbd> <span id="golpe"></span></div>
     <div id="joystick" aria-label="Controle de movimento"><div></div></div>
     <button id="acao">Atacar</button>

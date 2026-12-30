@@ -237,3 +237,34 @@ body.retorno::after { background: #0c1016b0; }
   #dialogo p { line-height: 1.25; margin: 6px 0; }
   #dialogo button { padding: 7px 12px; font-size: 15px; }
 }
+
+#novo-jogo {
+  position: fixed;
+  z-index: 1;
+  top: calc(max(env(safe-area-inset-top), var(--margem)) + 56px);
+  right: max(env(safe-area-inset-right), var(--margem));
+  width: 100px;
+  min-height: 44px;
+  border-radius: 24px;
+  font-size: 16px;
+  background: #101a18d9;
+  border-color: var(--ouro);
+}
+@media (max-width: 680px) {
+  aside { max-width: calc(100vw - var(--margem) - 112px - max(env(safe-area-inset-right), var(--margem))); }
+}
+#confirmar-novo {
+  box-sizing: border-box;
+  width: min(420px, 92vw);
+  padding: 24px;
+  color: inherit;
+  background: linear-gradient(125deg, #131918fa, #1e1713fa);
+  border: 1px solid var(--ouro);
+  border-radius: 6px;
+  font-size: 21px;
+  line-height: 1.35;
+  text-align: center;
+}
+#confirmar-novo::backdrop { background: #050a0c80; }
+#confirmar-novo div { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+#confirmar-novo button { min-height: 44px; font-size: 17px; padding: 9px 16px; border-radius: 5px; }

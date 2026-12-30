@@ -2,7 +2,7 @@ import * as T from 'three';
 import { criarCena } from './cena.js';
 import { criarCamera } from './camera.js';
 import { controles } from './controles.js';
-import { carregar, salvar } from './save.js';
+import { apagarSave, carregar, salvar } from './save.js';
 import { distancia } from './mapa.js';
 import { iniciarJornada, atualizarJogo } from './jornada.js';
 import { abrirIntroducao, prepararInterface, atualizarInterface } from './interface.js';
@@ -42,9 +42,35 @@ async function iniciar() {
   const { cena, atualizar } = await criarCena(leve);
   const direcao = controles(document.querySelector('#joystick'));
   let ativo = false;
+  let reiniciando = false;
   let anterior = performance.now(), proximoSave = 0, andava = false;
+  const confirmar = document.querySelector('#confirmar-novo');
+  const erroSave = document.querySelector('#erro-save');
+  document.querySelector('#novo-jogo').onclick = () => {
+    ativo = false;
+    erroSave.hidden = true;
+    confirmar.showModal();
+  };
+  // Só Cancelar e Esc fecham o diálogo. Ao reiniciar, o jogo continua
+  // inativo até a recarga, inclusive em visibilitychange e pagehide.
+  confirmar.onclose = () => {
+    anterior = performance.now();
+    ativo = true;
+  };
+  document.querySelector('#cancelar').onclick = () => confirmar.close();
+  document.querySelector('#recomecar').onclick = () => {
+    try {
+      apagarSave();
+    } catch {
+      erroSave.hidden = false;
+      return;
+    }
+    reiniciando = true;
+    location.reload();
+  };
+
   function gravar() {
-    if (ativo) salvar(jogo);
+    if (ativo && !reiniciando) salvar(jogo);
   }
   window.addEventListener('pagehide', gravar);
   document.addEventListener('visibilitychange', () => {
