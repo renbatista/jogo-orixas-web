@@ -3,7 +3,7 @@ import { criarCena } from './cena.js';
 import { criarCamera } from './camera.js';
 import { controles } from './controles.js';
 import { apagarSave, carregar, salvar } from './save.js';
-import { distancia } from './mapa.js';
+import { distancia, regiaoEm } from './mapa.js';
 import { iniciarJornada, atualizarJogo } from './jornada.js';
 import { abrirIntroducao, prepararInterface, atualizarInterface } from './interface.js';
 
@@ -116,8 +116,9 @@ async function iniciar() {
       painelForja.showModal();
       return;
     }
-    const passo = distancia(antes, jogo);
-    if (vida !== jogo.vida || poderes !== jogo.poderes.length || conexoes !== jogo.conexoes.length
+    const transicao = regiaoEm(antes) !== regiaoEm(jogo);
+    const passo = transicao ? 0 : distancia(antes, jogo);
+    if (transicao || vida !== jogo.vida || poderes !== jogo.poderes.length || conexoes !== jogo.conexoes.length
         || (andava && !passo) || (passo && agora > proximoSave)) {
       gravar();
       proximoSave = agora + 1000;

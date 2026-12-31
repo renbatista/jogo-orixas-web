@@ -1,4 +1,4 @@
-import { inicio, regioes } from './mapa.js';
+import { aberta, inicio, regiaoEm, regioes } from './mapa.js';
 import { livre } from './movimento.js';
 import { vidaMaxima } from './combate.js';
 
@@ -25,7 +25,9 @@ export function carregar() {
     const conexoes = regioes.map(r => r.id).filter(id =>
       Array.isArray(dados.conexoes) && dados.conexoes.includes(id) && (id !== 'ogum' || poderes.length));
     const vivo = Number.isFinite(dados.vida) && dados.vida > 0;
-    const { x, z } = vivo && livre(dados, poderes) ? dados : inicio;
+    const fase = regiaoEm(dados);
+    const acessivel = !fase || aberta(fase, conexoes);
+    const { x, z } = vivo && acessivel && livre(dados, poderes) ? dados : inicio;
     const hub = dadosHub(dados.versao === 3 ? dados : {});
     return { x, z, poderes, conexoes, ...hub, vida: vivo ? Math.min(vidaMaxima, dados.vida) : vidaMaxima };
   } catch {

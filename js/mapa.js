@@ -1,102 +1,83 @@
-// Metros no plano XZ. As estradas, arenas e obstáculos também orientam a cena.
-export const praca = { x: 0, z: 0, raio: 2.85 };
-export const inicio = { x: 0, z: 4.8 };
-export const arvoreCentral = { x: -2.4, z: -7 };
-export const cancela = {
-  x: -12, z: -12, largura: 5.7, poder: 'corte',
-  // Inclui a passagem e a área protegida para validar também posições salvas.
-  protege: p => p.x < -6 && p.z < cancela.z + 0.63,
-};
-export const bloqueios = [cancela];
-export const forjaAntiga = { x: -20, z: -6 };
-export const forja = { x: -5.1, z: 0.6, largura: 4.2, fundo: 2.8 };
-export const loja = { x: 4.15, z: -0.15, largura: 2.9, fundo: 2.55 };
-export const lotes = [-3.45, 3.45].map(x => ({ x, z: 7.05, largura: 3.2, fundo: 2.5 }));
+// A encruzilhada tem seu próprio plano. Cada fase ocupa um intervalo separado
+// de X, sem continuidade física com a praça nem com as demais fases.
+export const inicio = { x: 0, z: 5.1 };
+export const praca = { x: 0, z: 0, raio: 3.85 };
+export const arvore = { x: 0, z: -7.35 };
+export const forja = { x: -8.35, z: 0.35, largura: 5.3, fundo: 3.8, angulo: 0.32 };
+export const loja = { x: 8.35, z: 0.35, largura: 4.45, fundo: 3.7, angulo: -0.35 };
+export const lotes = [-1, 1].map(s => ({
+  x: s * 5.55, z: 7.35, largura: 4.4, fundo: 3.15, angulo: -s * 0.38,
+}));
 export const construcoes = [forja, loja, ...lotes];
-
-// Distância até a borda, compartilhada pela colisão e pelo alcance da interação.
-export function distanciaBorda({ x, z }, local) {
-  return Math.hypot(Math.max(0, Math.abs(x - local.x) - local.largura / 2),
-    Math.max(0, Math.abs(z - local.z) - local.fundo / 2));
-}
-
-export const casas = [
-  { x: -15.1, z: -1.1, cor: 0x779aa6 },
-  { x: -10.45, z: 0.65, cor: 0xe6ac52 },
-];
-export const regioes = [
-  { id: 'ogum', nome: 'Estrada de Ogum', x: -12, z: -21, raio: 5, inimigo: [-9.8, -7.35] },
-  { id: 'mata', nome: 'Mata e rio', x: 10, z: -21, raio: 5.4, inimigo: [11, -21] },
-  { id: 'praia', nome: 'Praia', x: -14, z: 12, raio: 5, inimigo: [-15, 12] },
-  { id: 'pedreira', nome: 'Pedreira', x: 0, z: 15, raio: 5.5, inimigo: [1, 16] },
-  { id: 'rio', nome: 'Rio dourado', x: 22, z: 3, raio: 5, inimigo: [22, 2] },
-  { id: 'campo', nome: 'Campo', x: 14, z: 16, raio: 6, inimigo: [14, 16] },
-];
-
-// O primeiro trecho de cada rota parte da encruzilhada.
-export const estradas = [
-  [[-1.8, -1.15], [-5, -3], [-12, -7], [-12, -21]],
-  [[-12, -7], [-16, -6], [-20, -6]],
-  [[1.35, -1.65], [3.7, -5], [4.2, -10], [8, -12], [8, -17], [10, -21]],
-  [[-1.8, 2.6], [-5, 5], [-10, 7], [-14, 12]],
-  [[0, 2], [0, 8], [0, 15]],
-  [[1.75, 2], [7, 3], [13, 3], [22, 3]],
-  [[1.5, 2.5], [6, 6], [11, 11], [14, 16]],
-];
-export const pontes = [
-  { x: 8, z: -14.5, largura: 4.1, comprimento: 6.5, angulo: 0 },
-  { x: 15.5, z: 3, largura: 4.1, comprimento: 6.5, angulo: Math.PI / 2 },
-];
 
 export function distancia(a, b) {
   return Math.hypot(a.x - b.x, a.z - b.z);
 }
 
-export function distanciaEstrada(x, z) {
-  let menor = Infinity;
-  for (const rota of estradas) {
-    for (let i = 1; i < rota.length; i++) {
-      const [ax, az] = rota[i - 1], [bx, bz] = rota[i];
-      const dx = bx - ax, dz = bz - az;
-      const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
-      menor = Math.min(menor, (x - ax - dx * t) ** 2 + (z - az - dz * t) ** 2);
-    }
-  }
-  return Math.sqrt(menor);
+// A mesma rotação vale para a geometria, a colisão e o alcance da interação.
+export function distanciaBorda(p, local) {
+  const dx = p.x - local.x, dz = p.z - local.z;
+  const c = Math.cos(local.angulo), s = Math.sin(local.angulo);
+  return Math.hypot(Math.max(0, Math.abs(dx*c - dz*s) - local.largura/2),
+    Math.max(0, Math.abs(dx*s + dz*c) - local.fundo/2));
 }
 
-export function margemMar(z) {
-  return -19.2 + 0.105 * (z - 8) + 0.6 * Math.sin(z * 0.55);
-}
+// Os identificadores das conexões existentes continuam válidos nos saves v2 e v3.
+const destinos = [
+  ['ogum', 'Estrada de Ogum', [[-2, -2], [-8, -8], [-13, -13]], 0x1e6b4f],
+  ['mata', 'Oxóssi', [[2, -2], [10, -10]], 0x1f8a8c],
+  ['rio', 'Oxum', [[2, 2], [7, 3.9], [15, 4.5]], 0xd99a16],
+  ['pedreira', 'Xangô', [[10, 4.125], [13.8, 11.6]], 0xa61c1c],
+  ['campo', 'Iansã', [[0, 10], [6, 15.5]], 0x7a1e2b],
+  ['obaluae', 'Obaluaê', [[0, 3], [0, 17]], 0xd9b36a],
+  ['praia', 'Iemanjá', [[0, 10], [-6, 15.5]], 0x7fb3d5],
+  ['nana', 'Nanã', [[-10, 4.125], [-13.8, 11.6]], 0x8e739e],
+  ['oxala', 'Oxalá', [[-2, 2], [-7, 3.9], [-15, 4.5]], 0xfaf7f0],
+];
 
-export function eixoDourado(z) {
-  return 15.5 + Math.sin((z - 3) * 0.36) * 1.12 + Math.max(0, z - 6) * 1.55;
-}
+export const regioes = destinos.map(([id, nome, caminho, cor], i) => {
+  const [x, z] = caminho.at(-1), [a, b] = caminho.at(-2);
+  const centro = 80 * (i + 1);
+  return {
+    id, nome, cor, caminho, anterior: destinos[i-1]?.[0],
+    saida: { x, z, angulo: Math.atan2(x - a, z - b) },
+    entrada: { x: centro, z: 0 }, inimigo: [centro, -14],
+  };
+});
 
-export function eixoMata(x) {
-  return -14.5 + Math.sin((x - 8) * 0.47) * 1.1;
-}
-
-export function agua(x, z) {
-  if (x < margemMar(z) && z > 0) return 'mar';
-  if (x > 1 && Math.abs(z - eixoMata(x)) < 1.95) return 'mata';
-  if (z > -12 && Math.abs(x - eixoDourado(z)) < 1.95) return 'rio';
-  return null;
-}
-
-export function sobrePonte(x, z) {
-  return pontes.some(p => {
-    const dx = Math.abs(x - p.x), dz = Math.abs(z - p.z);
-    return (p.angulo ? dz : dx) < 1.62 && (p.angulo ? dx : dz) < 3.25;
-  });
+export function aberta(regiao, conexoes) {
+  return !regiao.anterior || conexoes.includes(regiao.anterior) || conexoes.includes(regiao.id);
 }
 
 export function regiaoEm(p) {
-  if (p.x < -4 && p.z < -2.6) return regioes[0];
-  if (p.z < -9) return regioes[1];
-  if (p.x < -5 && p.z > 4) return regioes[2];
-  if (p.z > 7 && p.x < 5) return regioes[3];
-  if (p.x > 12 && p.z < 9) return regioes[4];
-  if (p.x > 5 && p.z > 6) return regioes[5];
-  return null;
+  return regioes.find(r => Math.abs(p.x - r.entrada.x) < 30);
+}
+
+export function saidaProxima(p) {
+  return regioes.find(r => distancia(p, r.saida) <= 2.6);
+}
+
+export const cancela = {
+  x: regioes[0].entrada.x, z: -22, poder: 'corte',
+  protege: p => regiaoEm(p) === regioes[0] && p.z < -21.4,
+};
+export const forjaAntiga = { x: cancela.x - 4, z: -17 };
+
+// Piso da ponte de entrada das fases. Os sprites usam a mesma cota.
+export function sobrePonte(x, z) {
+  const fase = regiaoEm({ x });
+  return !!fase && Math.abs(x - fase.entrada.x) <= 2 && z <= -4 && z >= -8;
+}
+
+export function distanciaEstrada(x, z) {
+  let menor = Infinity;
+  for (const { caminho } of regioes) {
+    for (let i = 1; i < caminho.length; i++) {
+      const [a, b] = caminho[i-1], [u, v] = caminho[i];
+      const dx = u-a, dz = v-b;
+      const t = Math.max(0, Math.min(1, ((x-a)*dx + (z-b)*dz) / (dx*dx + dz*dz)));
+      menor = Math.min(menor, (x-a-dx*t)**2 + (z-b-dz*t)**2);
+    }
+  }
+  return Math.sqrt(menor);
 }

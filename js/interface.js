@@ -1,4 +1,4 @@
-import { cancela, distancia, praca, regioes, regiaoEm } from './mapa.js';
+import { aberta, cancela, praca, regioes, regiaoEm } from './mapa.js';
 import { interacao, orientacao } from './jornada.js';
 
 const obter = id => document.getElementById(id);
@@ -61,13 +61,17 @@ export function prepararInterface(novo, aoComecar) {
 }
 
 function objetivo(jogo) {
-  if (!jogo.poderes.includes('corte')) {
-    return [praca, 'Pegue a espada de Ogum'];
+  const fase = regiaoEm(jogo);
+  const corte = jogo.poderes.includes('corte');
+  if (fase) {
+    if (jogo.conexoes.includes(fase.id) || (fase.id === 'ogum' && !corte)) {
+      return [fase.entrada, 'Volte à encruzilhada'];
+    }
+    return fase.id === 'ogum' ? [cancela, 'Atravesse a cancela'] : [jogo.inimigos[0], 'Derrote o constructo'];
   }
-  if (!jogo.conexoes.includes('ogum')) return [cancela, 'Atravesse a cancela'];
-  const destino = regioes.filter(r => !jogo.conexoes.includes(r.id))
-    .sort((a, b) => distancia(a, jogo) - distancia(b, jogo))[0];
-  return [destino, destino?.nome ?? 'Caminhos restaurados'];
+  if (!corte) return [praca, 'Pegue a espada de Ogum'];
+  const destino = regioes.find(r => aberta(r, jogo.conexoes) && !jogo.conexoes.includes(r.id));
+  return [destino?.saida, destino?.nome ?? 'Caminhos restaurados'];
 }
 
 function indicarObjetivo(jogo) {
@@ -82,10 +86,11 @@ function indicarObjetivo(jogo) {
 }
 
 export function atualizarInterface(jogo) {
-  const nome = jogo.x > 5.6 && jogo.x < 12.9 && jogo.z < 0.4 && jogo.z > -9
-    ? 'Terreiro' : regiaoEm(jogo)?.nome ?? 'Encruzilhada';
-  escrever('lugar', nome);
-  const acao = interacao(jogo) ?? 'Atacar';
+  const fase = regiaoEm(jogo);
+  escrever('lugar', fase?.nome ?? 'Encruzilhada · zona segura');
+  const acao = interacao(jogo) ?? (fase ? 'Atacar' : '');
+  obter('acao').hidden = !acao;
+  obter('atalho-acao').hidden = !acao;
   escrever('acao', acao);
   const rotuloEspada = jogo.ato ? `Ato ${jogo.ato} · Espada de Ogum` : 'Espada de Ogum';
   escrever('golpe', acao !== 'Atacar' ? acao : jogo.poderes.includes('corte') ? rotuloEspada : 'Empurrão');
