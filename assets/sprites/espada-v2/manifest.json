@@ -1,0 +1,54 @@
+{
+  "celula": [
+    160,
+    160
+  ],
+  "ancora": [
+    80,
+    146
+  ],
+  "alturaCorpoPx": 92,
+  "piloto": {
+    "master": "piloto-master-leste.png",
+    "comboLeste": "piloto-combo-leste-12f.png",
+    "previewGif": "piloto-combo-leste-preview.gif",
+    "quadros": 12,
+    "timingMs": [
+      155,
+      65,
+      90,
+      210,
+      150,
+      65,
+      90,
+      215,
+      185,
+      70,
+      105,
+      270
+    ],
+    "impactos": [
+      1,
+      5,
+      9
+    ]
+  },
+  "arcos": {
+    "arquivo": "arco-corte-ogum.png",
+    "direcoes": [
+      "south",
+      "east",
+      "north",
+      "west"
+    ],
+    "colunas": 3,
+    "celula": [
+      160,
+      160
+    ],
+    "ancora": [
+      80,
+      146
+    ]
+  }
+}
