@@ -50,5 +50,37 @@
       80,
       146
     ]
+  },
+  "direcoes": [
+    "south",
+    "east",
+    "north",
+    "west"
+  ],
+  "folhas": {
+    "guarda": {
+      "arquivo": "protagonista-espada-guarda-4dir.png",
+      "colunas": 4,
+      "linhas": 4
+    },
+    "andando": {
+      "arquivo": "protagonista-espada-andando-4dir.png",
+      "colunas": 6,
+      "linhas": 4
+    },
+    "combo": {
+      "arquivo": "protagonista-espada-combo-4dir.png",
+      "colunas": 12,
+      "linhas": 4
+    },
+    "arcos": {
+      "arquivo": "arco-corte-ogum.png",
+      "colunas": 3,
+      "linhas": 4
+    }
+  },
+  "notas": {
+    "oeste": "espelhado horizontalmente a partir do leste (padr\u00e3o SNES, 100% mesma escala e timing)",
+    "norte": "guarda norte gerada dedicada; andando norte e combo norte em fallback derivado da guarda norte por limite de cota de gera\u00e7\u00e3o de imagens (12/20 geradas antes do cooldown)"
   }
 }

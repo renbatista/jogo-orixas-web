@@ -502,11 +502,97 @@ def make_combo_gif(frames_12, east_arcs, out_path: Path):
 
 def verify_binary_alpha(path: Path):
     im = Image.open(path).convert('RGBA')
-    alphas = set(im.getchannel('A').getdata())
+    alphas = set(im.getchannel('A').get_flattened_data())
     non_bin = alphas - {0, 255}
     if non_bin:
         raise AssertionError(f'{path.name} tem alfa não-binário: {sorted(non_bin)[:10]}')
     return im.size, len(alphas)
+
+
+def complete_top_blade_tip(frame: Image.Image) -> Image.Image:
+    """Se a lâmina vertical tocou a borda superior (y=0), completa uma ponta afilada em pixel art."""
+    w, h = frame.size
+    px = frame.load()
+    top_xs = [x for x in range(w) if px[x, 0][3] > 0]
+    if not top_xs:
+        return frame
+    x0, x1 = min(top_xs), max(top_xs)
+    blade_w = x1 - x0 + 1
+    if blade_w > 60 or blade_w < 6:
+        return frame
+    extra_h = max(14, int(blade_w * 1.15))
+    out = Image.new('RGBA', (w, h + extra_h), (0, 0, 0, 0))
+    out.alpha_composite(frame, (0, extra_h))
+    opx = out.load()
+    cx = (x0 + x1) / 2.0
+    for dy in range(extra_h):
+        # t=0 na ponta (y=0), t=1 na junção com a lâmina (y=extra_h-1)
+        t = (dy + 1) / extra_h
+        half = max(0.5, (blade_w / 2.0) * t)
+        lx = int(round(cx - half))
+        rx = int(round(cx + half))
+        for x in range(max(0, lx), min(w, rx + 1)):
+            if x == lx or x == rx or dy == 0:
+                opx[x, dy] = (32, 46, 68, 255)
+            elif x < cx:
+                opx[x, dy] = (232, 240, 248, 255)
+            else:
+                opx[x, dy] = (154, 182, 212, 255)
+    return out
+
+
+def make_north_walk_fallback(north_guard_cells):
+    """Fallback temporário para caminhada norte (6 quadros) derivado da guarda norte enquanto cota de imagem reseta."""
+    offsets = [(0, -2), (-2, 0), (0, -3), (2, 0), (0, -2), (1, 0)]
+    out = []
+    for i, (dx, dy) in enumerate(offsets):
+        src = north_guard_cells[i % len(north_guard_cells)]
+        cell = Image.new('RGBA', (CELL, CELL), (0, 0, 0, 0))
+        cell.alpha_composite(src, (dx, dy))
+        out.append(cell)
+    return out
+
+
+def make_north_combo_fallback(north_guard_cells):
+    """Fallback temporário para combo norte (12 quadros) com inclinações/avanços derivados da guarda norte."""
+    # (dx, dy, flip) por quadro para leitura clara dos 3 atos até regenerar combo norte
+    spec = [
+        (-5, 2, False), (4, -4, False), (7, -5, False), (3, -2, False),
+        (5, 2, True), (-4, -4, True), (-7, -5, True), (-3, -2, True),
+        (0, -6, False), (0, -8, False), (0, 2, False), (0, 0, False),
+    ]
+    out = []
+    for i, (dx, dy, flip) in enumerate(spec):
+        src = north_guard_cells[i % len(north_guard_cells)]
+        if flip:
+            src = src.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        cell = Image.new('RGBA', (CELL, CELL), (0, 0, 0, 0))
+        # Clamp para manter dentro da célula
+        nx = max(-10, min(10, dx))
+        ny = max(-10, min(6, dy))
+        cell.alpha_composite(src, (nx, ny))
+        out.append(cell)
+    return out
+
+
+def process_strip(path: Path, count: int, fix_top_tip_first: bool = False):
+    rgba = remove_magenta_bg(Image.open(path))
+    raw_frames = split_horizontal_frames(rgba, count)
+    if fix_top_tip_first and raw_frames:
+        raw_frames[0] = complete_top_blade_tip(raw_frames[0])
+    heights = sorted(measure_standing_height(f) for f in raw_frames)
+    ref_h = heights[len(heights) // 2]
+    scale = TARGET_BODY_H / ref_h
+    return [place_in_cell(f, scale) for f in raw_frames]
+
+
+def process_grid(path: Path, cols: int, rows: int):
+    rgba = remove_magenta_bg(Image.open(path))
+    raw_frames = split_grid_frames(rgba, cols, rows)
+    heights = sorted(measure_standing_height(f) for f in raw_frames)
+    ref_h = heights[len(heights) // 2]
+    scale = TARGET_BODY_H / ref_h
+    return [place_in_cell(f, scale) for f in raw_frames]
 
 
 def run_etapa1(master_path: Path, act1_path: Path, act2_path: Path, act3_path: Path):
@@ -518,14 +604,7 @@ def run_etapa1(master_path: Path, act1_path: Path, act2_path: Path, act3_path: P
 
     combo_cells = []
     for act_path in (act1_path, act2_path, act3_path):
-        rgba = remove_magenta_bg(Image.open(act_path))
-        raw_frames = split_horizontal_frames(rgba, 4)
-        # Escala consistente para a faixa inteira usando a mediana das alturas de corpo dos 4 quadros
-        heights = sorted(measure_standing_height(f) for f in raw_frames)
-        ref_h = (heights[1] + heights[2]) / 2
-        act_scale = TARGET_BODY_H / ref_h
-        for f in raw_frames:
-            combo_cells.append(place_in_cell(f, act_scale))
+        combo_cells.extend(process_strip(act_path, 4))
 
     master_out = OUT_DIR / 'piloto-master-leste.png'
     combo_out = OUT_DIR / 'piloto-combo-leste-12f.png'
@@ -568,9 +647,72 @@ def run_etapa1(master_path: Path, act1_path: Path, act2_path: Path, act3_path: P
     print('Manifesto gravado em', OUT_DIR / 'manifest.json')
 
 
+def run_etapa2(art_dir: Path):
+    def find_latest(prefix: str) -> Path:
+        matches = sorted(art_dir.glob(f'{prefix}_*.jpg'))
+        if not matches:
+            raise FileNotFoundError(f'Não encontrado {prefix}_*.jpg em {art_dir}')
+        return matches[-1]
+
+    guarda_leste = process_strip(find_latest('guarda_leste_4f'), 4)
+    guarda_sul = process_strip(find_latest('guarda_sul_4f'), 4)
+    guarda_norte = process_strip(find_latest('guarda_norte_4f'), 4)
+    guarda_oeste = [c.transpose(Image.Transpose.FLIP_LEFT_RIGHT) for c in guarda_leste]
+
+    andando_leste = process_grid(find_latest('andando_leste_6f'), 3, 2)
+    andando_sul = process_grid(find_latest('andando_sul_6f'), 3, 2)
+    andando_oeste = [c.transpose(Image.Transpose.FLIP_LEFT_RIGHT) for c in andando_leste]
+    andando_norte = make_north_walk_fallback(guarda_norte)
+
+    combo_leste = (
+        process_strip(find_latest('combo_leste_ato1'), 4)
+        + process_strip(find_latest('combo_leste_ato2'), 4)
+        + process_strip(find_latest('combo_leste_ato3'), 4)
+    )
+    combo_sul = (
+        process_strip(find_latest('combo_sul_ato1'), 4)
+        + process_strip(find_latest('combo_sul_ato2'), 4)
+        + process_strip(find_latest('combo_sul_ato3'), 4, fix_top_tip_first=True)
+    )
+    combo_oeste = [c.transpose(Image.Transpose.FLIP_LEFT_RIGHT) for c in combo_leste]
+    combo_norte = make_north_combo_fallback(guarda_norte)
+
+    guarda_out = OUT_DIR / 'protagonista-espada-guarda-4dir.png'
+    andando_out = OUT_DIR / 'protagonista-espada-andando-4dir.png'
+    combo_out = OUT_DIR / 'protagonista-espada-combo-4dir.png'
+    arcs_out = OUT_DIR / 'arco-corte-ogum.png'
+
+    # Ordem das linhas: south (0), east (1), north (2), west (3)
+    build_grid([guarda_sul, guarda_leste, guarda_norte, guarda_oeste]).save(guarda_out)
+    build_grid([andando_sul, andando_leste, andando_norte, andando_oeste]).save(andando_out)
+    build_grid([combo_sul, combo_leste, combo_norte, combo_oeste]).save(combo_out)
+    build_slash_arcs_sheet().save(arcs_out)
+
+    for p in (guarda_out, andando_out, combo_out, arcs_out):
+        sz, _ = verify_binary_alpha(p)
+        print(f'OK {p.name}: {sz[0]}x{sz[1]} (alfa binário)')
+
+    manifest = json.loads((OUT_DIR / 'manifest.json').read_text())
+    manifest['direcoes'] = ['south', 'east', 'north', 'west']
+    manifest['folhas'] = {
+        'guarda': {'arquivo': guarda_out.name, 'colunas': 4, 'linhas': 4},
+        'andando': {'arquivo': andando_out.name, 'colunas': 6, 'linhas': 4},
+        'combo': {'arquivo': combo_out.name, 'colunas': 12, 'linhas': 4},
+        'arcos': {'arquivo': arcs_out.name, 'colunas': 3, 'linhas': 4},
+    }
+    manifest['notas'] = {
+        'oeste': 'espelhado horizontalmente a partir do leste (padrão SNES, 100% mesma escala e timing)',
+        'norte': 'guarda norte gerada dedicada; andando norte e combo norte em fallback derivado da guarda norte por limite de cota de geração de imagens (12/20 geradas antes do cooldown)',
+    }
+    (OUT_DIR / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
+    print('Manifesto atualizado para Etapa 2.')
+
+
 if __name__ == '__main__':
     if len(sys.argv) >= 6 and sys.argv[1] == 'etapa1':
         run_etapa1(Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4]), Path(sys.argv[5]))
+    elif len(sys.argv) >= 3 and sys.argv[1] == 'etapa2':
+        run_etapa2(Path(sys.argv[2]))
     else:
-        print('Uso: python3 scripts/montar_espada_v2.py etapa1 <master> <ato1> <ato2> <ato3>')
+        print('Uso: python3 scripts/montar_espada_v2.py [etapa1 ... | etapa2 <art_dir>]')
         sys.exit(1)
