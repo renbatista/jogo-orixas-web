@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Arena de Combate · Espada de Ogum</title>
+  <link rel="stylesheet" href="./arena-combate.css">
+  <link rel="icon" href="data:,">
+  <script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js"}}</script>
+</head>
+<body>
+  <canvas aria-label="Arena de teste do combate da espada de Ogum"></canvas>
+  <header>
+    <div>
+      <h1>Arena · Espada de Ogum</h1>
+      <div class="vitalidade">
+        <meter id="vida" min="0" max="100" value="100" aria-label="Vida"></meter>
+        <span id="numero">100 / 100</span>
+      </div>
+    </div>
+  </header>
+  <aside>
+    <span id="combo-estado">Guarda de Ogum</span>
+    <span id="abates">Treino · 0 derrubados</span>
+  </aside>
+  <div class="acoes-topo">
+    <div class="acoes-linha">
+      <a class="link-hub" href="./index.html">Voltar ao hub</a>
+      <button id="tela" aria-label="Tela cheia" title="Tela cheia" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+          <path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div id="teclado">
+    <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Mover
+    <kbd class="espaco">Espaço</kbd> / <kbd>J</kbd> Combo 3 golpes
+  </div>
+  <div id="joystick" aria-label="Controle de movimento"><div></div></div>
+  <button id="acao">Atacar</button>
+  <output id="aviso">Carregando arena de combate…</output>
+  <script type="module" src="./js/arena-combate.js"></script>
+</body>
+</html>
