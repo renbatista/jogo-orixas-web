@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { atacar, combater, ferir } from '../js/combate.js';
 import { iniciarJornada, atualizarJogo } from '../js/jornada.js';
-import { forja } from '../js/mapa.js';
+import { praca } from '../js/mapa.js';
 import { ATOS, CELULA_PX, duracaoCombo, folhas, pose, resolver5Dir } from '../js/protagonista.js';
 
 test('as folhas definitivas do protagonista têm células de 160 × 160 px em RGBA', () => {
@@ -38,10 +38,10 @@ test('caminha em oito direções e mantém a orientação ao parar, com e sem es
   }
 });
 
-test('forjar durante um empurrão inicia a guarda sem disparar cortes', () => {
+test('pegar a espada durante um empurrão inicia a guarda sem disparar cortes', () => {
   const j = iniciarJornada();
   atacar(j);
-  Object.assign(j, forja);
+  Object.assign(j, { x: praca.x, z: praca.z + 2 });
   atualizarJogo(j, { x: 0, z: 0 }, true, 0.05);
   assert.equal(j.golpe, 0);
   assert.equal(j.ato, 0);
