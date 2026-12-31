@@ -11,7 +11,7 @@
 - O mundo passa a ser semiaberto e interligado. A encruzilhada liga os domínios em um mapa contínuo. O combate acontece em tempo real no próprio mapa.
 - A câmera inclinada fixa mostra uma área maior para leitura da batalha. Mantêm-se a ambientação aprovada da rota C, os materiais Poly Haven e os personagens em pixel art 16 bits. O conceito do hub orienta a distribuição dos marcos. O acabamento da cena fica com Antigravity.
 - Durante a raspagem de iniciação, a conexão não acontece. Uma ruptura leva a consciência do protagonista ao hub. A introdução é simbólica, sem detalhar nem transformar o rito em minijogo. A fala do guardião fica sujeita à validação de Renan.
-- O protagonista adulto usa roupa branca e fio de contas. Começa desarmado. A espada de Ogum é forjada para ele na Estrada de Ogum. O corte permite passar pela cancela de ferrugem.
+- O protagonista adulto usa roupa branca e fio de contas. Começa desarmado. O corte permite passar pela cancela de ferrugem.
 - A corrupção fecha os caminhos. Os constructos de ferrugem são adversários. As entidades ajudam e provam o protagonista. Um chefe representa a manifestação da corrupção.
 - 30/12/2026: Poly Haven (CC0 — `forest_ground_04`, `stony_dirt_path`, `rustic_stone_wall_02`, `rusty_metal_02`, `dark_wooden_planks`, `bark_brown_01` em WebP 1k e HDRI `sunset_forest`) é o conjunto definitivo de materiais do mundo 3D. A alternância A/B e as 12 texturas geradas substituídas (`mata`, `terra`, `pedra`, `ferro`, `madeira`, `casca` e seus mapas `-n`) foram removidas. `assets/texturas/folhas.webp` permanece enquanto não há textura Poly Haven de folhagem no repositório.
 
@@ -24,3 +24,9 @@ Renan aprovou os dois conjuntos de sprites do Agent Sprite Forge. O protagonista
 - [Ordem das 9 fases](ordem-das-fases.md) — Após o prólogo com Exu na encruzilhada, a conexão principal segue três atos, de Ogum a Oxalá. A ordem permite explorar e revisitar áreas anteriores com novos poderes.
 - Em 31/12/2026, Renan aprovou os [poderes por fase](ordem-das-fases.md#poderes-por-fase) e o princípio dos [limites progressivos da espada de Ogum](ordem-das-fases.md#limites-da-espada-de-ogum).
 - [Paletas dos 9 orixás](paletas.md) — As cores aprovadas orientam cenário, roupa, contas, efeitos e interface de cada fase. As tabelas registram os códigos hexadecimais e as restrições de uso na leitura escolhida para o jogo.
+
+## 31/12/2026 — Espada de Ogum e serviços da encruzilhada
+
+Renan substituiu a aquisição da espada no fim do ramal da Estrada de Ogum. Ao chegar ao hub, o protagonista pega a espada no pedestal central e recebe o corte. A cancela ainda exige esse poder. A antiga forja permanece apagada como marco da estrada.
+
+A forja acesa no hub serve para aprimorar equipamentos adquiridos. Da encruzilhada saem os caminhos das fases. Há dois lotes para futuros desbloqueios e uma loja que abre após restaurar a conexão com Ogum. O aprimoramento efetivo e o estoque ficam para depois.

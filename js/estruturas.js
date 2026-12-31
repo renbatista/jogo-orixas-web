@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { radial } from './materiais.js';
 import { construtor } from './geometria.js';
-import { cancela, forja as bigorna } from './mapa.js';
+import { cancela, forjaAntiga as bigorna } from './mapa.js';
 
 const escuro = 0x523930;
 const oxido = 0xe85a18;

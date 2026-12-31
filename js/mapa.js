@@ -1,5 +1,6 @@
 // Metros no plano XZ. As estradas, arenas e obstáculos também orientam a cena.
-export const inicio = { x: 0, z: 1.5 };
+export const praca = { x: 0, z: 0, raio: 2.85 };
+export const inicio = { x: 0, z: 4.8 };
 export const arvoreCentral = { x: -2.4, z: -7 };
 export const cancela = {
   x: -12, z: -12, largura: 5.7, poder: 'corte',
@@ -7,10 +8,21 @@ export const cancela = {
   protege: p => p.x < -6 && p.z < cancela.z + 0.63,
 };
 export const bloqueios = [cancela];
-export const forja = { x: -20, z: -6 };
+export const forjaAntiga = { x: -20, z: -6 };
+export const forja = { x: -5.1, z: 0.6, largura: 4.2, fundo: 2.8 };
+export const loja = { x: 4.15, z: -0.15, largura: 2.9, fundo: 2.55 };
+export const lotes = [-3.45, 3.45].map(x => ({ x, z: 7.05, largura: 3.2, fundo: 2.5 }));
+export const construcoes = [forja, loja, ...lotes];
+
+// Distância até a borda, compartilhada pela colisão e pelo alcance da interação.
+export function distanciaBorda({ x, z }, local) {
+  return Math.hypot(Math.max(0, Math.abs(x - local.x) - local.largura / 2),
+    Math.max(0, Math.abs(z - local.z) - local.fundo / 2));
+}
+
 export const casas = [
-  { x: -12.4, z: -1.1, cor: 0x779aa6 },
-  { x: -7.8, z: 0.65, cor: 0xe6ac52 },
+  { x: -15.1, z: -1.1, cor: 0x779aa6 },
+  { x: -10.45, z: 0.65, cor: 0xe6ac52 },
 ];
 export const regioes = [
   { id: 'ogum', nome: 'Estrada de Ogum', x: -12, z: -21, raio: 5, inimigo: [-9.8, -7.35] },
@@ -23,13 +35,13 @@ export const regioes = [
 
 // O primeiro trecho de cada rota parte da encruzilhada.
 export const estradas = [
-  [[0, 1], [-5, -3], [-12, -7], [-12, -21]],
+  [[-1.8, -1.15], [-5, -3], [-12, -7], [-12, -21]],
   [[-12, -7], [-16, -6], [-20, -6]],
-  [[0, 1], [3.7, -5], [4.2, -10], [8, -12], [8, -17], [10, -21]],
-  [[0, 1], [-5, 5], [-10, 7], [-14, 12]],
-  [[0, 1], [0, 8], [0, 15]],
-  [[0, 1], [7, 3], [13, 3], [22, 3]],
-  [[0, 1], [6, 6], [11, 11], [14, 16]],
+  [[1.35, -1.65], [3.7, -5], [4.2, -10], [8, -12], [8, -17], [10, -21]],
+  [[-1.8, 2.6], [-5, 5], [-10, 7], [-14, 12]],
+  [[0, 2], [0, 8], [0, 15]],
+  [[1.75, 2], [7, 3], [13, 3], [22, 3]],
+  [[1.5, 2.5], [6, 6], [11, 11], [14, 16]],
 ];
 export const pontes = [
   { x: 8, z: -14.5, largura: 4.1, comprimento: 6.5, angulo: 0 },

@@ -1,5 +1,5 @@
-import { cancela, distancia, forja, regioes, regiaoEm } from './mapa.js';
-import { orientacao, podeForjar } from './jornada.js';
+import { cancela, distancia, praca, regioes, regiaoEm } from './mapa.js';
+import { orientacao, podePegarEspada } from './jornada.js';
 
 const obter = id => document.getElementById(id);
 const toque = matchMedia('(any-pointer: coarse)').matches;
@@ -62,8 +62,7 @@ export function prepararInterface(novo, aoComecar) {
 
 function objetivo(jogo) {
   if (!jogo.poderes.includes('corte')) {
-    const ramal = jogo.x > -5 && jogo.z > -3 ? { x: -5, z: -3 } : forja;
-    return [ramal, 'Encontre a forja de Ogum'];
+    return [praca, 'Pegue a espada de Ogum'];
   }
   if (!jogo.conexoes.includes('ogum')) return [cancela, 'Atravesse a cancela'];
   const destino = regioes.filter(r => !jogo.conexoes.includes(r.id))
@@ -86,10 +85,10 @@ export function atualizarInterface(jogo) {
   const nome = jogo.x > 5.6 && jogo.x < 12.9 && jogo.z < 0.4 && jogo.z > -9
     ? 'Terreiro' : regiaoEm(jogo)?.nome ?? 'Encruzilhada';
   escrever('lugar', nome);
-  const acao = podeForjar(jogo) ? 'Forjar' : 'Atacar';
+  const acao = podePegarEspada(jogo) ? 'Pegar espada' : 'Atacar';
   escrever('acao', acao);
   const rotuloEspada = jogo.ato ? `Ato ${jogo.ato} · Espada de Ogum` : 'Espada de Ogum';
-  escrever('golpe', acao === 'Forjar' ? acao : jogo.poderes.includes('corte') ? rotuloEspada : 'Empurrão');
+  escrever('golpe', acao !== 'Atacar' ? acao : jogo.poderes.includes('corte') ? rotuloEspada : 'Empurrão');
   if (obter('vida').value !== jogo.vida) obter('vida').value = jogo.vida;
   escrever('numero', jogo.vida + ' / 100');
   escrever('progresso', 'Conexões ' + jogo.conexoes.length + ' / ' + regioes.length);
