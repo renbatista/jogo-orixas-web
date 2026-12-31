@@ -1,0 +1,97 @@
+// Coordenadas mundiais. Cada seção [x, z, meia largura] define o eixo e as
+// duas margens na mesma cota de Z. Os extremos coincidem entre áreas.
+function area(id, nome, secoes, reservas = {}) {
+  return { id, nome, secoes, inicio: secoes[0][1], fim: secoes.at(-1)[1], reservas };
+}
+
+export const areasOgum = [
+  area('cancela', 'Cancela de ferrugem', [
+    [80, 1, 3.1], [80, -4, 2], [80, -8, 2], [80, -11, 5.5],
+    [80, -19, 5.5], [80, -22, 2.45], [80, -28, 4.5],
+  ]),
+  area('trilhos', 'Estrada dos trilhos', [
+    [80, -28, 4.5], [80, -45, 4.5], [87, -58, 6.5], [87, -69, 6.5],
+    [70, -88, 4], [70, -94, 4],
+  ], { encontro: [80, -39] }),
+  area('roca', 'Roça sem ferramentas', [
+    [70, -94, 4], [70, -100, 10], [70, -115, 10], [78, -121, 6],
+    [94, -133, 5], [94, -140, 5],
+  ], { npc: [64, -104] }),
+  area('patio', 'Pátio das ferramentas possuídas', [
+    [94, -140, 5], [94, -148, 4], [76, -161, 4], [76, -165, 2],
+    [70, -167, 10], [70, -185, 10], [70, -187, 2], [70, -194, 4],
+  ], { encontro: [70, -176], corrente: [74, -187] }),
+  area('forja', 'Forja apagada', [
+    [70, -194, 4], [70, -205, 5], [80, -223, 5], [80, -230, 13],
+    [80, -248, 13], [90, -260, 3.5],
+  ], { fole: [77, -241] }),
+  area('ramal', 'Ramal das correntes', [
+    [90, -260, 3.5], [90, -279, 3], [84, -291, 3], [84, -308, 3],
+    [84, -313, 9], [84, -327, 9], [84, -332, 3],
+  ], { miniChefe: [84, -320] }),
+  area('alta', 'Estrada alta', [
+    [84, -332, 3], [84, -343, 7], [73, -363, 8], [73, -379, 8],
+    [80, -397, 7], [80, -412, 7], [80, -420, 3],
+  ], { carga: [73, -373] }),
+];
+
+export const portaoChefe = { x: 80, z: -420 };
+export const arenaOgum = {
+  id: 'arena', nome: 'Arena do Ferreiro de Ferrugem', x: 80, z: -433, raio: 13.5,
+  reservas: { chefe: [80, -433], foles: [[70, -433], [90, -433]] },
+};
+export const atalhoOgum = { flag: 'atalho-ogum', x: 69, inicio: -110, fim: -172, largura: 4, portao: -164 };
+export const checkpoints = [
+  { id: 'roca', x: 70, z: -108 },
+  { id: 'forja', x: 80, z: -238 },
+  { id: 'portao', x: 80, z: -416 },
+];
+export const rotaOgum = areasOgum.flatMap(a => a.secoes.slice(1).map(([x, z]) => ({ x, z })));
+
+export function areaOgum({ z }) {
+  if (z < portaoChefe.z) return arenaOgum;
+  return areasOgum.find(a => z <= a.inicio && z > a.fim) ?? areasOgum.at(-1);
+}
+
+export function perfil(z) {
+  const { secoes } = areaOgum({ z });
+  const i = secoes.findIndex((p, i) => i > 0 && z >= p[1]);
+  const [x, a, largura] = secoes[i-1], [u, b, l] = secoes[i];
+  const t = (z-a)/(b-a);
+  return { x: x + (u-x)*t, meia: largura + (l-largura)*t };
+}
+
+// Distância com sinal até a margem. Valores negativos ficam dentro do caminho.
+export function margemOgum(x, z) {
+  if (z > 1) return Math.hypot(x-80, z-1);
+  if (z < portaoChefe.z) return Math.hypot(x-arenaOgum.x, z-arenaOgum.z) - arenaOgum.raio;
+  const eixo = perfil(z);
+  const d = Math.abs(x-eixo.x) - eixo.meia;
+  const a = atalhoOgum;
+  if (z > a.inicio || z < a.fim) return d;
+  return Math.min(d, Math.abs(x-a.x) - a.largura/2);
+}
+
+export function alturaOgum(z) {
+  return Math.max(0, Math.min(10, (-z-334)/7));
+}
+
+// As mesmas bases orientam a construção e a colisão.
+function base(tipo, x, z, largura, fundo) {
+  return { tipo, x, z, largura, fundo };
+}
+export const estruturasOgum = [
+  base('vagao', 91, -64, 3.4, 7),
+  base('canteiros', 76, -107, 5, 11),
+  base('cerca', 62, -108, 0.35, 13),
+  base('cerca', 78.8, -107, 0.35, 14),
+  base('contrapeso', 75, -185, 2.4, 2.6),
+  base('forja', 72, -242, 8.6, 8.2),
+  base('carvao', 88, -241, 5, 5),
+  ...[270, 278, 295, 304, 373].flatMap(d => {
+    const { x } = perfil(-d);
+    const deslocamento = d === 373 ? 5.5 : 2.35;
+    return [-1, 1].map(s => base('pilar', x+s*deslocamento, -d, 0.66, 0.7));
+  }),
+  ...arenaOgum.reservas.foles.map(([x,z]) => base('fole', x,z,3.4,4)),
+];

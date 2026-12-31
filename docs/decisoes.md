@@ -34,3 +34,7 @@ A forja acesa no hub serve para aprimorar equipamentos adquiridos. Da encruzilha
 ## Encruzilhada como zona segura
 
 A praça, os serviços e os acessos às fases ficam em um mapa próprio. Não há combate nem dano na encruzilhada. Constructos só aparecem dentro das fases e nunca acompanham o protagonista no retorno. A saída noroeste começa aberta. A cancela que exige corte fica dentro da Estrada de Ogum. As demais saídas têm cancela e névoa até a restauração das conexões correspondentes.
+
+## 31/12/2026 — Fase 1 de Ogum, Estrada e Forja
+
+Renan aprovou o [plano em seis fatias](fase-1-ogum.md). São sete áreas em laço, um atalho, três checkpoints e uma arena para o Ferreiro de Ferrugem. A primeira travessia até o chefe deve levar de 15 a 20 minutos com o conteúdo completo. A conexão com Ogum passa a depender da vitória sobre o chefe. A cancela inicial exige apenas o corte.
