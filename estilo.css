@@ -54,7 +54,7 @@ button, kbd, #joystick {
   filter: drop-shadow(0 1px 5px #0009);
 }
 kbd { font: 13px/26px system-ui; min-width: 26px; text-align: center; border-radius: 5px; }
-kbd:last-of-type { margin-left: 16px; padding: 0 8px; }
+#atalho-acao kbd { margin-left: 16px; padding: 0 8px; }
 kbd:nth-child(4) { margin-right: 6px; }
 #joystick {
   display: none;
@@ -253,7 +253,7 @@ body.retorno::after { background: #0c1016b0; }
 @media (max-width: 680px) {
   aside { max-width: calc(100vw - var(--margem) - 112px - max(env(safe-area-inset-right), var(--margem))); }
 }
-#confirmar-novo {
+#confirmar-novo, #painel-forja {
   box-sizing: border-box;
   width: min(420px, 92vw);
   padding: 24px;
@@ -265,6 +265,20 @@ body.retorno::after { background: #0c1016b0; }
   line-height: 1.35;
   text-align: center;
 }
-#confirmar-novo::backdrop { background: #050a0c80; }
+#confirmar-novo::backdrop, #painel-forja::backdrop { background: #050a0c80; }
 #confirmar-novo div { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-#confirmar-novo button { min-height: 44px; font-size: 17px; padding: 9px 16px; border-radius: 5px; }
+#confirmar-novo button, #painel-forja button { min-height: 44px; font-size: 17px; padding: 9px 16px; border-radius: 5px; }
+
+#painel-forja h2 { font-size: 1.14em; font-weight: 500; margin: 0 0 16px; color: var(--ouro); }
+#painel-forja p { font-size: 18px; }
+#nivel-espada { color: #cce5ca; }
+@media (any-pointer: coarse), (max-width: 980px), (max-height: 620px) {
+  #aviso.tutorial { top: auto; bottom: 4%; padding: 8px 15px; max-width: calc(100vw - 310px); }
+}
+@media (orientation: portrait) {
+  #aviso.tutorial { bottom: 19%; max-width: 75vw; }
+}
+
+@media (max-width: 410px), (orientation: landscape) and (max-width: 630px) {
+  header h1 { font-size: 16px; }
+}

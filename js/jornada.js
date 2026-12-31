@@ -1,34 +1,53 @@
-import { cancela, distancia, forja, inicio, regioes, regiaoEm } from './mapa.js';
+import { aberta, cancela, distancia, distanciaBorda, forja, inicio, loja, lotes, praca, regioes, regiaoEm, saidaProxima } from './mapa.js';
 import { mover } from './movimento.js';
 import { atacar, combater, criarConstructos, vidaMaxima } from './combate.js';
 
+function habitantes(fase, conexoes) {
+  if (!fase || conexoes.includes(fase.id)) return [];
+  // A fábrica de combate exclui as regiões da lista. Só a fase atual pode nascer.
+  return criarConstructos(regioes.filter(r => r !== fase).map(r => r.id));
+}
+
 export function iniciarJornada(salvo) {
   const estado = salvo ?? { ...inicio, poderes: [], conexoes: [], vida: vidaMaxima };
+  const fase = regiaoEm(estado);
   return {
-    ...estado,
-    inimigos: criarConstructos(estado.conexoes),
-    frente: { x: 0, z: 1 },
-    espera: 0,
-    golpe: 0,
-    ato: 0,
-    tempoAto: 0,
-    impactoAplicado: false,
-    filaCombo: false,
-    hitstop: 0,
-    invulneravel: 0,
-    danoVisual: 0,
-    retorno: 0,
+    nivelEspada: 1, desbloqueios: [], ...estado,
+    inimigos: habitantes(fase, estado.conexoes),
+    frente: { x: 0, z: -1 },
+    espera: 0, golpe: 0, ato: 0, tempoAto: 0,
+    impactoAplicado: false, filaCombo: false, hitstop: 0,
+    // No hub o relógio de combate fica parado. A proteção permanece ativa
+    // abaixo do limiar visual de dano até iniciar uma fase.
+    invulneravel: fase ? 0 : 0.5, danoVisual: 0, retorno: 0,
     ultimoArco: { ato: 0, tempo: 99, dir: { x: 0, z: 1 } },
     arcoAnteriorX: { ativo: false, tempo: 99, dir: { x: 0, z: 1 } },
-    eventos: [],
-    mensagem: '',
-    tempoMensagem: 0,
-    caminhou: !!salvo,
+    eventos: [], mensagem: '', tempoMensagem: 0, caminhou: !!salvo,
   };
 }
 
-export function podeForjar(jogo) {
-  return !jogo.poderes.includes('corte') && distancia(jogo, forja) < 3.1;
+// Trocar de mapa descarta perseguição, ataques pendentes, impactos e efeitos.
+function viajar(jogo, destino) {
+  const { vida, poderes, conexoes, nivelEspada, desbloqueios } = jogo;
+  Object.assign(jogo, iniciarJornada({
+    x: destino.x, z: destino.z, vida, poderes, conexoes, nivelEspada, desbloqueios,
+  }));
+}
+
+export function podePegarEspada(jogo) {
+  return !jogo.retorno && !jogo.poderes.includes('corte') && distancia(jogo, praca) <= 2.55;
+}
+
+export function interacao(jogo) {
+  if (jogo.retorno || jogo.ato) return null;
+  const fase = regiaoEm(jogo);
+  if (fase) return distancia(jogo, fase.entrada) <= 2.6 ? 'Voltar' : null;
+  if (podePegarEspada(jogo)) return 'Pegar espada';
+  if (distanciaBorda(jogo, forja) <= 1.35) return 'Ver forja';
+  if (distanciaBorda(jogo, loja) <= 1.35) return 'Loja';
+  if (lotes.some(l => distanciaBorda(jogo, l) <= 1.05)) return 'Terreno';
+  const saida = saidaProxima(jogo);
+  return saida && aberta(saida, jogo.conexoes) ? 'Entrar' : null;
 }
 
 function avisar(jogo, texto) {
@@ -38,26 +57,55 @@ function avisar(jogo, texto) {
 
 function restaurar(jogo, regiao) {
   jogo.conexoes.push(regiao.id);
-  jogo.inimigos = jogo.inimigos.filter(e => e.id !== regiao.id);
+  jogo.inimigos = [];
   jogo.vida = vidaMaxima;
   avisar(jogo, 'Conexão restaurada · ' + regiao.nome);
 }
 
+function agirNoHub(jogo) {
+  switch (interacao(jogo)) {
+    case 'Pegar espada':
+      jogo.golpe = jogo.espera = 0;
+      jogo.poderes.push('corte');
+      avisar(jogo, 'Espada de Ogum adquirida · Corte');
+      break;
+    case 'Ver forja':
+      return 'forja';
+    case 'Loja':
+      avisar(jogo, jogo.conexoes.includes('ogum')
+        ? 'Loja aberta — o estoque chega em breve'
+        : 'Loja fechada — restaure a primeira conexão');
+      break;
+    case 'Terreno':
+      avisar(jogo, 'Terreno vazio — um lugar novo vai nascer aqui');
+      break;
+    case 'Entrar':
+      viajar(jogo, saidaProxima(jogo).entrada);
+      break;
+  }
+}
+
 export function atualizarJogo(jogo, direcao, acao, dt) {
   jogo.tempoMensagem = Math.max(0, jogo.tempoMensagem - dt);
-  if (acao) {
-    if (podeForjar(jogo)) {
-      jogo.golpe = jogo.espera = jogo.ato = jogo.tempoAto = 0;
-      jogo.filaCombo = false;
-      jogo.poderes.push('corte');
-      avisar(jogo, 'Espada de Ogum forjada · Corte adquirido');
-      acao = false;
-    } else {
-      atacar(jogo);
+  const fase = regiaoEm(jogo);
+  if (!fase) {
+    // Zona segura. Nem o ciclo de combate nem a assistência de mira rodam aqui.
+    jogo.inimigos.length = 0;
+    if (acao) return agirNoHub(jogo);
+  } else {
+    if (acao && interacao(jogo) === 'Voltar') {
+      viajar(jogo, inicio);
+      return;
     }
+    if (acao) atacar(jogo);
+    combater(jogo, dt, direcao);
+    if (!regiaoEm(jogo)) {
+      // A rotina de morte do combate devolve a posição ao nascimento.
+      viajar(jogo, inicio);
+      return;
+    }
+    if (jogo.retorno || jogo.hitstop > 0) return;
   }
-  combater(jogo, dt, direcao);
-  if (jogo.retorno || jogo.hitstop > 0) return;
 
   if (!jogo.ato) {
     const destino = mover(jogo, direcao, dt, jogo.poderes);
@@ -67,32 +115,30 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
       Object.assign(jogo, destino);
     }
   }
-
-  for (const inimigo of jogo.inimigos) {
-    if (!inimigo.vida && inimigo.id !== 'ogum' && !jogo.conexoes.includes(inimigo.id)) {
-      restaurar(jogo, regioes.find(r => r.id === inimigo.id));
-    }
-  }
-  if (jogo.poderes.includes('corte') && !jogo.conexoes.includes('ogum') && cancela.protege(jogo) && jogo.z < cancela.z - 1) {
-    restaurar(jogo, regioes[0]);
-  }
+  if (!fase || jogo.conexoes.includes(fase.id)) return;
+  if (fase.id === 'ogum' ? jogo.poderes.includes('corte') && jogo.z < cancela.z - 1
+    : jogo.inimigos.some(e => !e.vida)) restaurar(jogo, fase);
 }
 
 export function orientacao(jogo, toque) {
   if (jogo.retorno) return 'Você caiu. Voltando à encruzilhada…';
-  if (podeForjar(jogo)) return toque ? 'Toque em Forjar' : 'Espaço · Forjar a espada de Ogum';
   if (jogo.tempoMensagem > 0) return jogo.mensagem;
+  const local = interacao(jogo);
+  const saida = saidaProxima(jogo);
+  if (saida && !aberta(saida, jogo.conexoes)) {
+    const anterior = regioes.find(r => r.id === saida.anterior);
+    return saida.nome + ' · Restaure a conexão com ' + (anterior.id === 'ogum' ? 'Ogum' : anterior.nome);
+  }
+  if (local) {
+    const alvo = saida ? ' · ' + saida.nome : local === 'Voltar' ? ' · Encruzilhada' : '';
+    return (toque ? 'Toque em ' : 'Espaço ou J · ') + local + alvo;
+  }
   if (!jogo.caminhou) return toque ? 'Arraste o controle para caminhar' : 'Use WASD ou as setas para caminhar';
   if (!jogo.poderes.includes('corte') && distancia(jogo, cancela) < 2.2) {
     return 'Ferrugem bloqueia a passagem · Falta o corte';
   }
-  const alvo = jogo.inimigos.some(e => e.vida && distancia(jogo, e) < 5);
-  if (alvo) return toque ? 'Toque em Atacar perto do constructo' : 'Espaço · Atacar de perto';
-  if (regiaoEm(jogo)?.id === 'ogum') {
-    if (!jogo.poderes.includes('corte')) {
-      return 'Forja · Siga pelo ramal à esquerda';
-    }
-    if (!jogo.conexoes.includes('ogum')) return 'Atravesse a cancela de ferrugem';
+  if (jogo.inimigos.some(e => e.vida && distancia(jogo, e) < 5)) {
+    return toque ? 'Toque em Atacar perto do constructo' : 'Espaço · Atacar de perto';
   }
   return '';
 }

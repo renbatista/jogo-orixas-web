@@ -1,127 +1,93 @@
-import * as T from 'three';
+import { borda } from './terreno.js';
+import { arvore, distanciaEstrada } from './mapa.js';
 
-import { agua, distanciaEstrada, regioes } from './mapa.js';
-
-function reservado(x, z) {
-  return (x > -23 && x < -15 && z > -14 && z < -3)
-    || (x > -16 && x < 13 && z > -10.8 && z < 4)
-    || agua(x, z) || distanciaEstrada(x, z) < 2.75
-    || regioes.some(r => Math.hypot(x - r.x, z - r.z) < r.raio + 0.22);
-}
-
-function arvore({ por, m, ramo, escurecer, sorte }, x, z, r) {
-  const h = sorte(5.2, 9.7);
-  const meio = [x + sorte(-0.46, 0.46), h * 0.43, z + sorte(-0.45, 0.45)];
-  const topo = [x + sorte(-1.9, 1.9), h, z];
-  ramo([x, -0.2, z], meio, r);
-  ramo(meio, topo, r * 0.71);
-  escurecer(x, z, r * 2.8, r * 2.8);
-  if (Math.abs(x) < 10 && z >= -6) {
-    for (let i = 0; i < 6; i++) {
-      const a = i * 1.05;
-      ramo([x, 1.42, z], [x + r * 1.15 * Math.cos(a), -0.16, z + r * Math.sin(a)], r * 0.41);
-    }
-  }
-  for (let i = 0; i < 5; i++) {
-    const lado = i % 2 ? 1 : -1;
-    const cotovelo = [meio[0] + sorte(0.6, 2.1) * lado, meio[1] + i * 0.62 + sorte(-0.3, 1), z + sorte(-1, 1)];
-    const ponta = [cotovelo[0] + sorte(0.7, 2.4) * lado, cotovelo[1] + sorte(0.2, 2.2), z + sorte(-1, 1)];
-    ramo(meio, cotovelo, r * 0.39);
-    ramo(cotovelo, ponta, r * 0.245);
-    if (z > 0 && Math.abs(x) < 8) {
-      por('plano', m.copa, cotovelo, [2.2, 1.65, 1], 0x75923c, [0.4, 0, i]);
-    }
-    for (let j = 0; j < 3; j++) {
-      const p = [ponta[0] + sorte(-1, 1), ponta[1] + sorte(-0.65, 0.65), ponta[2] + sorte(-1, 1)];
-      const escala = [sorte(3, 6), sorte(2.6, 4.6), 1];
-      const rot = [sorte(-1.7, 0.25), sorte(-1, 1), sorte(-1, 1)];
-      if (j === 0) p.splice(0, 3, ...ponta);
-      if (j > 0 && (Math.abs(x) > 10 || z < -13)) continue;
-      por('plano', m.copa, p, escala, j === 0 ? 0x467558 : 0x9fa849, rot);
-    }
+function folhagem({ m, por, sorte }, x, y, z, raio, quantidade) {
+  const cores = [0xc4eb8a, 0x789e65, 0xa1c975, 0xffdf83, 0x86b868];
+  for (let i = 0; i < quantidade; i++) {
+    const angulo = i * 2.4;
+    const d = raio * sorte(0.05, 0.66);
+    const escala = raio * sorte(0.74, 1.35);
+    por('plano', m.copa, [x + d*Math.sin(angulo), y + sorte(-0.31, 0.35)*raio, z + d*Math.cos(angulo)],
+      [escala, escala, 1], cores[i % cores.length], [sorte(-1.5, 0.25), angulo, sorte(-2, 2)]);
   }
 }
 
-function vegetacao({ cena, sorte, por, m }, leve) {
-  const vertices = [], cores = [], indices = [];
-  // Folhas curvadas com nervura central e base na sombra.
-  function folha(x, y, z, a, comprimento, h, l, cor) {
-    const i = vertices.length / 3;
-    const dx = Math.sin(a), dz = Math.cos(a);
-    const c = new T.Color(cor).multiplyScalar(sorte(0.56, 1.3));
-    function ponto(t, altura, w, tom) {
-      vertices.push(x + dx * comprimento * t + dz * w, y + altura * h, z + dz * comprimento * t - dx * w);
-      cores.push(c.r * tom, c.g * tom, c.b * tom);
-    }
-    ponto(0, 0, 0, 0.08);
-    ponto(0.48, 0.74, -l, 0.68);
-    ponto(0.43, 0.85, 0, 1);
-    ponto(0.48, 0.74, l, 0.42);
-    ponto(1, 1, 0, 1.27);
-    indices.push(i, i+1, i+2, i, i+2, i+3, i+2, i+1, i+4, i+3, i+2, i+4);
+// Raízes expostas, tronco torcido e galhos baixos que sustentam as lanternas.
+export function arvoreDoFundo(g, lanterna) {
+  const { x, z } = arvore;
+  const { ramo, por, m, sorte } = g;
+  g.escurecer(x, z, 9, 6);
+  for (let i = 0; i < 18; i++) {
+    const a = i * 2.4;
+    const p = (r, y, t = a) => [x + r*Math.sin(t), y, z + r*Math.cos(t)];
+    const base = p(1.36, 0.34);
+    const cotovelo = p(sorte(1.8, 2.45), 0.18, a+0.23);
+    ramo(base, p(0.76, sorte(2.4, 4.3), a-0.53), sorte(0.65, 1.15));
+    ramo(base, cotovelo, 0.58);
+    ramo(cotovelo, p(sorte(2.65, 3.75), -0.12), 0.33);
+    por('rocha', m.pedra, p(sorte(1.65, 2.4), 0.13, a-0.3), [0.79, 0.64, 0.81], 0x9b9c6a, [a,a,0]);
+    folhagem(g, ...p(2.05, 0.33), 0.81, 5);
   }
-  for (let j = 0; j < (leve ? 3400 : 6500); j++) {
-    const x = sorte(-27, 30), z = sorte(-28, 23);
-    if (agua(x, z) || distanciaEstrada(x, z) < 1.95) continue;
-    if (x > 5.6 && x < 12.7 && z > -9 && z < 0.5) continue;
-    const grande = !reservado(x, z) && sorte() < 0.54;
-    const y = -0.058;
-    const campo = x > 4 && z > 6;
-    const altura = grande ? sorte(0.56, 1.36) : sorte(0.13, campo ? 0.87 : 0.45);
-    const cor = campo ? (j % 2 ? 0xedb646 : 0xc9ab35)
-      : grande ? (j % 2 ? 0x55733a : 0x225447) : (j % 2 ? 0x97a446 : 0x52742c);
-    for (let k = 0; k < 10; k++) {
-      const comp = altura * sorte(0.3, 1.03);
-      folha(x, y, z, k * 2.4, comp, altura * sorte(0.43, 1.25), comp * (grande ? 0.22 : 0.09), cor);
-    }
-    if (j % 11 === 0) {
-      for (let k = 0; k < 5; k++) {
-        const h = y + altura * 0.88 + 0.06 * k;
-        por('rocha', m.simples, [x + 0.043 * (k % 2), h, z],
-          [0.098, 0.15, 0.08], j % 3 ? 0xdf4713 : 0xffbd26, [0, 0, k % 2 ? -0.5 : 0.5]);
-      }
+  ramo([x, 0, z], [x-0.36, 5.9, z], 2.85);
+  for (let i = 0; i < 11; i++) {
+    const a = 2.4*i, dx = Math.sin(a), dz = Math.cos(a);
+    const junta = [x+dx*2.3, sorte(3.6,5.2), z+dz*1.6];
+    const ponta = [x+dx*4.8, sorte(5.1,6.9), z+dz*3.2];
+    ramo([x, 2.5, z], junta, 1.03);
+    ramo(junta, ponta, 0.67);
+    ramo(junta, [ponta[0]+0.6, ponta[1]+1, ponta[2]-0.8], 0.34);
+    folhagem(g, ...ponta, 2.95, 22);
+  }
+  folhagem(g, x, 6.7, z, 4.3, 30);
+  for (const s of [-1,1]) {
+    const galho = [x+s*3.9, 4.14, z+1.35];
+    ramo([x, 3.7, z], galho, 0.35);
+    for (const d of [1.66, 2.92, 3.78]) {
+      const h = sorte(1.8, 3.1);
+      const u = x+s*d, v = z+d*0.35;
+      por('bloco', m.madeira, [u,(4+h)/2,v], [0.034,4-h,0.034]);
+      lanterna(u, h, v);
     }
   }
-  const geo = new T.BufferGeometry();
-  geo.setIndex(indices);
-  geo.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
-  geo.setAttribute('color', new T.Float32BufferAttribute(cores, 3));
-  geo.computeVertexNormals();
-  const plantas = new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }));
-  plantas.receiveShadow = true;
-  cena.add(plantas);
 }
 
-export function mata(g, leve) {
+function bosque(g, leve, fase) {
+  const { sorte, ramo, escurecer } = g;
+  for (let i = 0; i < (leve ? 145 : 235); i++) {
+    const x = sorte(-29, 29), z = fase ? sorte(-48, 5) : sorte(-30, 8);
+    if (fase ? Math.abs(x) < 10 && z > -35
+      : (Math.hypot(x, z) < 12 || distanciaEstrada(x,z) < 2.9 || (z > -3 && Math.abs(x) < 17))) continue;
+    const altura = sorte(5.1, 10.2), d = sorte(-1, 1);
+    const espessura = sorte(0.52, 1.39);
+    escurecer(x,z,5,4);
+    ramo([x,-0.24,z], [x+d,altura,z], espessura);
+    for (const s of [-1,1]) {
+      const ponta = [x+d+s*1.8, altura-1.3, z+s];
+      ramo([x+d*0.5, altura*0.4,z], ponta, espessura*0.42);
+      folhagem(g, ...ponta, 3.2, leve ? 4 : 8);
+    }
+    folhagem(g, x, altura, z, 4.6, 8);
+  }
+}
+
+export function mata(g, leve, fase = false) {
   const { por, m, sorte, escurecer } = g;
-  for (let i = 0; i < (leve ? 260 : 415); i++) {
-    const x = sorte(-34, 35), z = sorte(-35, 25);
-    if (reservado(x, z) || distanciaEstrada(x, z) < 4.9) continue;
-    if (z > 2 && z < 22 && x > -17 && x < 25) continue;
-    // Deixa livre a linha de visão da câmera inclinada até a varanda.
-    if (x < -14 && x > -26 && z > -4 && z < 7) continue;
-    arvore(g, x, z, sorte(0.6, 1.33));
+  bosque(g, leve, fase);
+  // Sementes fixas, com tufos mais densos na borda da mata.
+  for (let i = 0; i < (leve ? 2000 : 4700); i++) {
+    const x = sorte(-21,21), z = fase ? sorte(-37,4) : sorte(-19,20);
+    const margem = fase ? Math.abs(x)-6 : borda(x,z);
+    if (margem < -0.38) continue;
+    const bordaAlta = fase ? Math.abs(x)>7 : Math.hypot(x,z)>10.8;
+    const y = bordaAlta ? Math.min(0.23*margem, 1.1) : 0;
+    if (i % 9 === 0) {
+      const r = sorte(0.15,0.65) * (bordaAlta ? 1.9 : 1);
+      por('rocha', m.pedra, [x,y,z], [r*1.2,r,r], i%2 ? 0xb8ae8e : 0x979c61, [sorte(),sorte(),sorte()]);
+      escurecer(x,z,r*2,r*2);
+    } else {
+      const r = sorte(0.3,0.86) * (bordaAlta && margem>0.32 ? 1.8 : 1);
+      folhagem(g, x,y+r*0.23,z,r, leve ? 2 : 4);
+      if (i%7 === 0) por('rocha', m.simples, [x,y+r*0.62,z], [0.095,0.12,0.095], i%2 ? 0xe7aa31 : 0xffefd0);
+    }
   }
-  for (let i = 0; i < 610; i++) {
-    const x = sorte(-31, 31), z = sorte(-31, 25);
-    if (reservado(x, z)) continue;
-    const r = sorte(0.42, 2.18);
-    por('rocha', m.pedra, [x, 0, z], [r, r * sorte(0.6, 1.48), r], 0x898679, [sorte(), sorte(), sorte()]);
-  }
-  for (let i = 0; i < 135; i++) {
-    const a = sorte(0, Math.PI * 2);
-    if (Math.cos(a) < -0.85) continue;
-    const r = sorte(5.8, 8.6);
-    const x = Math.sin(a) * r, z = 15 + Math.cos(a) * r;
-    const h = Math.cos(a) > 0.28 ? 1.9 : sorte(2.2, 5.4);
-    por('rocha', m.pedra, [x, 0.2, z], [2.6, h, 2.6], 0x877a6c, [sorte(), a, sorte()]);
-    escurecer(x, z, 3.2, 3);
-  }
-  for (let i = 0; i < 2300; i++) {
-    const x = sorte(-23, 25), z = sorte(-23, 20);
-    if (agua(x, z) || distanciaEstrada(x, z) > 2.9) continue;
-    const r = sorte(0.06, 0.24);
-    por('rocha', m.pedra, [x, 0.005, z], [r, r * 0.58, r * 0.8], 0xc5b494, [0, sorte(0, 6), 0]);
-  }
-  vegetacao(g, leve);
 }

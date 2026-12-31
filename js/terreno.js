@@ -1,112 +1,64 @@
 import * as T from 'three';
-import { agua, distanciaEstrada, eixoDourado, eixoMata, margemMar, pontes, regioes } from './mapa.js';
+import { construcoes, distanciaBorda, distanciaEstrada, praca } from './mapa.js';
 
-function altura(x, z) {
-  const borda = Math.max(0, -z - 27, Math.abs(x) - 29, z - 24);
-  return borda * (0.29 + 0.12 * Math.sin(x * 0.6 + z * 0.3)) - (agua(x, z) ? 0.46 : 0.07);
+// Distância à borda de terra batida. Também recorta a vegetação rasteira.
+export function borda(x, z) {
+  return Math.min(Math.hypot(x, z) - praca.raio - 0.4, distanciaEstrada(x, z) - 1.42,
+    ...construcoes.map(c => distanciaBorda({ x, z }, c) - 0.68));
 }
 
-function piso({ cena, m, sorte }, leve) {
-  const chao = new T.PlaneGeometry(112, 100, leve ? 168 : 280, leve ? 150 : 250);
-  chao.rotateX(-Math.PI / 2);
-  const { position, uv } = chao.attributes;
-  const trilha = chao.clone();
-  const cores = [], terra = [], indices = [];
+export function terreno({ cena, m, sorte }, leve, fase = false) {
+  const n = leve ? 120 : 208;
+  const base = new T.PlaneGeometry(80, 80, n, n);
+  base.rotateX(-Math.PI / 2);
+  if (fase) base.translate(0, 0, -15);
+  const terra = base.clone();
+  const { position, uv } = base.attributes;
+  const musgo = [], barro = [], indices = [];
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i), z = position.getZ(i);
-    const y = altura(x, z);
-    position.setY(i, y);
-    uv.setXY(i, x / 4.8, -z / 4.8);
-    const campo = z > 7 && x > 5;
-    const areia = x < -11 && z > 4;
-    const tom = sorte(0.76, 1);
-    cores.push(tom * (campo ? 1.42 : 0.60), tom * (campo ? 1 : 0.90), tom * (campo ? 0.58 : 0.52));
-    const d = distanciaEstrada(x, z);
-    const areiaBorda = areia ? (margemMar(z) + 6 - x) : 0;
-    const terreiro = Math.min(3.9 - Math.abs(x - 9), 4 - Math.abs(z + 3));
-    const clareira = Math.max(...regioes.map(r => r.raio - Math.hypot(r.x - x, r.z - z)));
-    const peso = Math.max(2.35 - d, 4.25 - Math.hypot(x, z - 1), terreiro, clareira, areiaBorda);
-    const alfa = Math.max(0, Math.min(1, peso + sorte(-0.45, 0.35)));
-    const brilho = areia ? 2.25 : 1.34;
-    terra.push(brilho * tom, brilho * tom * 0.89, brilho * tom * 0.75, alfa);
-    trilha.attributes.position.setY(i, y + 0.067);
-    trilha.attributes.uv.setXY(i, x / 5, -z / 5);
+    const d = fase ? Math.abs(x) - (z < -9 && z > -21 ? 5.2 : 2.9) : borda(x, z);
+    const relevo = Math.sin(1.6*x + z) * Math.cos(z*1.3);
+    const margem = fase ? Math.abs(x) - 6 : Math.hypot(x, z) - 12;
+    const subida = Math.max(0, Math.min(d-0.6, margem)) * (0.24 + 0.11*relevo);
+    const vale = fase && z > -8 && z < -4 ? 0.7 : 0;
+    const altura = subida - vale - 0.046 + relevo * 0.004;
+    position.setY(i, altura);
+    terra.attributes.position.setY(i, altura + 0.04);
+    uv.setXY(i, x/4.6, -z/4.6);
+    terra.attributes.uv.setXY(i, x/4.2, -z/4.2);
+    const v = sorte(0.75, 1.1) + 0.15 * relevo;
+    musgo.push(0.55*v, 0.94*v, 0.38*v);
+    const alpha = T.MathUtils.clamp(0.5 - d + sorte(-0.32, 0.32) + 0.17*relevo, 0, 1);
+    barro.push(2.25*v, 1.98*v, 1.46*v, alpha);
   }
-  // Recorta a segunda malha aos trechos de terra, com transição nas bordas.
-  const faces = chao.index.array;
-  for (let i = 0; i < faces.length; i += 3) {
-    const a = faces[i], b = faces[i + 1], c = faces[i + 2];
-    if (terra[a*4+3] || terra[b*4+3] || terra[c*4+3]) indices.push(a, b, c);
+  const caras = base.index.array;
+  for (let i = 0; i < caras.length; i += 3) {
+    const a = caras[i], b = caras[i+1], c = caras[i+2];
+    if (barro[a*4+3] || barro[b*4+3] || barro[c*4+3]) indices.push(a, b, c);
   }
-  trilha.setIndex(indices);
-  chao.setAttribute('color', new T.Float32BufferAttribute(cores, 3));
-  trilha.setAttribute('color', new T.Float32BufferAttribute(terra, 4));
-  m.terra.transparent = true;
-  for (const [geo, mat] of [[chao, m.mata], [trilha, m.terra]]) {
+  terra.setIndex(indices);
+  base.setAttribute('color', new T.Float32BufferAttribute(musgo, 3));
+  terra.setAttribute('color', new T.Float32BufferAttribute(barro, 4));
+  for (const [geo, material] of [[base, m.mata], [terra, m.terra]]) {
     geo.computeVertexNormals();
+    const mat = material.clone();
+    mat.transparent = geo === terra;
     mat.vertexColors = true;
-    const malha = new T.Mesh(geo, mat);
-    malha.receiveShadow = true;
-    malha.renderOrder = -2;
-    cena.add(malha);
+    const piso = new T.Mesh(geo, mat);
+    piso.receiveShadow = true;
+    piso.renderOrder = -2;
+    cena.add(piso);
   }
 }
 
-function corrente(g, tipo, inicio, fim, ponto, cor) {
-  const { cena, por, sorte, m } = g;
-  const pos = [], indices = [], uv = [];
-  for (let i = 0; i <= fim - inicio; i++) {
-    const t = i + inicio;
-    for (const lado of [-1, 1]) {
-      const [x, z] = ponto(t, lado);
-      pos.push(x, -0.093, z);
-      uv.push((lado + 1) * (tipo === 'mar' ? 4 : 0.5), t * 0.27);
-      if (tipo === 'mar' && lado === -1) continue;
-      if (pontes.some(p => Math.abs(p.x - x) < 3 && Math.abs(p.z - z) < 3)) continue;
-      const r = sorte(0.47, tipo === 'mar' ? 1.12 : 1.65);
-      por('rocha', m.pedra, [x, 0.02, z], [r, r * sorte(0.43, 1.2), r], 0xa19986, [sorte(), sorte(), sorte()]);
-    }
-    const a = i * 2;
-    if (i) indices.push(a - 2, a, a - 1, a - 1, a, a + 1);
+export function ponte({ por, m }) {
+  por('bloco', m.simples, [0, -0.38, -6], [60, 0.08, 4.1], 0x236068);
+  for (let i = 0; i < 14; i++) {
+    por('bloco', m.madeira, [0, 0.04, -4 - 0.3*i], [4.5, 0.18, 0.286], 0xffe2bb);
   }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  const normalMap = m.pedra.normalMap.clone();
-  normalMap.needsUpdate = true;
-  const material = new T.MeshStandardMaterial({
-    color: cor, roughness: 0.24, metalness: 0.23, normalMap,
-    normalScale: new T.Vector2(0.24, 0.24), side: T.DoubleSide,
-  });
-  const mesh = new T.Mesh(geo, material);
-  mesh.receiveShadow = true;
-  cena.add(mesh);
-  return t => { normalMap.offset.y = t * (tipo === 'mar' ? 0.045 : 0.14); };
-}
-
-export function terreno(g, leve) {
-  piso(g, leve);
-  const { m, por } = g;
-  const correntes = [
-    corrente(g, 'mar', 0, 41, (z, l) => [l === 1 ? margemMar(z) + 0.35 : -53, z], 0x167384),
-    corrente(g, 'mata', 1, 46, (x, l) => [x, eixoMata(x) + l * 2.35], 0x248f91),
-    corrente(g, 'rio', -12, 30, (z, l) => [eixoDourado(z) + l * 2.4, z], 0xd68c22),
-  ];
-  for (const p of pontes) {
-    const atravessa = !!p.angulo;
-    const local = (x, y, z) => atravessa ? [p.x + z, y, p.z + x] : [p.x + x, y, p.z + z];
-    const rot = [0, p.angulo, 0];
-    for (let i = -9; i <= 9; i++) {
-      por('bloco', m.madeira, local(0, -0.06, i * 0.36), [p.largura, 0.17, 0.35], 0xffe0b3, rot);
-    }
-    for (const lado of [-1, 1]) {
-      for (const z of [-3, -1, 1, 3]) {
-        por('bloco', m.madeira, local(lado * 1.84, 0.46, z), [0.18, 1.26, 0.18]);
-      }
-      por('bloco', m.madeira, local(lado * 1.84, 0.88, 0), [0.16, 0.14, p.comprimento], 0xe4be89, rot);
-    }
+  for (const s of [-1, 1]) {
+    for (const z of [-4, -6, -8]) por('tronco', m.casca, [s*2.2, 0.4, z], [0.21, 1.65, 0.21]);
+    por('bloco', m.madeira, [s*2.2, 1.08, -6], [0.14, 0.14, 4.35]);
   }
-  return tempo => correntes.forEach(animar => animar(tempo));
 }

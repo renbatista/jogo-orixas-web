@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { radial } from './materiais.js';
 import { construtor } from './geometria.js';
-import { cancela, forja as bigorna } from './mapa.js';
+import { cancela, forjaAntiga as bigorna } from './mapa.js';
 
 const escuro = 0x523930;
 const oxido = 0xe85a18;
@@ -122,16 +122,11 @@ export function estruturas(mundo, materiais) {
   folhas.add(ferrugemBrilho, ferrugemLuz);
 
   escurecer(0, 0, 8, 1.2);
-  const forjaAnim = forja(g, lampiao, halo);
+  marcoApagado(g);
   grade.montar();
   g.montar();
 
   function animar(t) {
-    const pulsoForja = 0.5 + 0.5 * Math.sin(t * 1.9);
-    forjaAnim.brilho.opacity = 0.36 + pulsoForja * 0.16;
-    forjaAnim.sprite.scale.setScalar(2.25 + pulsoForja * 0.32);
-    forjaAnim.luz.intensity = 2.6 + pulsoForja * 1.05;
-
     const pulsoFerrugem = 0.5 + 0.5 * Math.sin(t * 2.5 + 1.1);
     matFerrugemBrilho.opacity = 0.42 + pulsoFerrugem * 0.18;
     ferrugemBrilho.scale.setScalar(2.15 + pulsoFerrugem * 0.35);
@@ -141,8 +136,8 @@ export function estruturas(mundo, materiais) {
   return { grade: folhas, animar };
 }
 
-function forja({ cena, m, por, escurecer, sorte }, lampiao, halo) {
-  const x = bigorna.x - cancela.x, z = bigorna.z - cancela.z - 3.6;
+function marcoApagado({ m, por, escurecer, sorte }) {
+  const x = bigorna.x - cancela.x - 3.25, z = bigorna.z - cancela.z - 3.6;
   const bloco = (mat, dx, y, dz, tam, cor, rot) => por('bloco', mat, [x + dx, y, z + dz], tam, cor, rot);
   escurecer(x, z, 12, 9);
   bloco(m.pedra, 0, 1.55, -1.4, [7, 3.1, 4.6], 0x817561);
@@ -171,31 +166,9 @@ function forja({ cena, m, por, escurecer, sorte }, lampiao, halo) {
   bloco(m.madeira, 0, 3.12, 2.64, [7.84, 0.34, 0.32]);
   bloco(m.pedra, 0, 1.55, 1.26, [2.8, 2.9, 0.85]);
 
-  // Boca da forja apagada sob o arco de pedra com brilho azul-esverdeado contido.
+  // Boca da forja apagada sob o arco de pedra.
   bloco(m.simples, 0, 0.93, 1.72, [1.75, 1.24, 0.1], 0x070a0b);
   por('tronco', m.simples, [x, 1.52, z + 1.71], [1.88, 0.21, 1.88], 0x070a0b, [Math.PI / 2, 0, 0]);
-  const matBrasaFria = new T.MeshBasicMaterial({ color: 0x2bc4b4, toneMapped: false });
-  const matBrasaClara = new T.MeshBasicMaterial({ color: 0x46e6d2, toneMapped: false });
-  for (let i = 0; i < 9; i++) {
-    const bx = sorte(-0.62, 0.62);
-    const by = 0.58 + sorte(0, 0.34);
-    const bz = 1.68 + sorte(0.02, 0.12);
-    const bt = sorte(0.09, 0.21);
-    por('rocha', i % 3 === 0 ? matBrasaClara : matBrasaFria,
-      [x + bx, by, z + bz], [bt * 1.25, bt * 0.72, bt], 0xffffff, [sorte(), sorte(), sorte()]);
-  }
-  const brilhoForja = new T.SpriteMaterial({
-    map: halo, color: 0x32d6c4, blending: T.AdditiveBlending, opacity: 0.44,
-    depthWrite: false, toneMapped: false,
-  });
-  const spriteForja = new T.Sprite(brilhoForja);
-  spriteForja.position.set(x, 1.02, z + 1.84);
-  spriteForja.scale.setScalar(2.4);
-  cena.add(spriteForja);
-  const luzForja = new T.PointLight(0x30d4c2, 3.0, 5.8);
-  luzForja.position.set(x, 1.08, z + 2.05);
-  cena.add(luzForja);
-
   for (let i = 0; i < 11; i++) {
     const a = Math.PI * i / 10;
     bloco(m.pedra, 1.04 * Math.cos(a), 1.52 + 1.04 * Math.sin(a), 1.79,
@@ -208,7 +181,4 @@ function forja({ cena, m, por, escurecer, sorte }, lampiao, halo) {
   bloco(m.ferro, -2.25, 1.64, 2.45, [0.97, 0.23, 0.4], 0x524b48);
   por('tronco', m.ferro, [x - 2.88, 1.61, z + 2.45], [0.21, 0.34, 0.21],
     0x4e4642, [0, 0, Math.PI / 2]);
-  lampiao(x - 3.44, 2.24, z + 2.94);
-
-  return { brilho: brilhoForja, sprite: spriteForja, luz: luzForja };
 }

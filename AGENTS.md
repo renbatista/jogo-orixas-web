@@ -9,9 +9,9 @@ Atualizado em 31/12/2026. Decisões fechadas por Renan.
 - **Ordem aprovada** — Prólogo com Exu, depois Ogum, Oxóssi, Oxum, Xangô, Iansã, Obaluaê, Iemanjá, Nanã e Oxalá.
 - Protagonista: filho de santo escolhido, que sente uma corrupção afastando os orixás do mundo. A corrupção fecha caminhos; o objetivo é restaurar a ligação, não derrotar orixás.
 - Durante a raspagem de iniciação, a conexão com o orixá não acontece. Uma ruptura empurra a consciência do protagonista para a encruzilhada. A introdução é simbólica, sem detalhar o rito nem transformá-lo em minijogo.
-- O protagonista é adulto, tem barba curta, usa roupa branca e fio de contas e começa sem arma. A espada de Ogum é forjada para ele na Estrada de Ogum e o acompanha na jornada.
+- O protagonista é adulto, tem barba curta, usa roupa branca e fio de contas e começa sem arma. Ao chegar, ele pega a espada de Ogum no centro da encruzilhada e recebe o corte.
 - Entidades (Exu, povo de rua) são ajudantes e provadores, nunca vilões demonizados. Nada começa sem Exu: prólogo na encruzilhada.
-- Fase 1 aprovada: Ogum, a estrada fechada por ferrugem viva, forja apagada, poder de corte que abre caminhos.
+- Em 31/12/2026, Renan definiu o hub como ponto de partida dos caminhos das fases, com a espada no pedestal central, uma forja para aprimorar equipamentos adquiridos e lugares desbloqueáveis como a loja. O corte abre a cancela de ferrugem viva. A antiga forja apagada é um marco da Estrada de Ogum.
 - Fundamento religioso e itan: quem valida é Renan. Ninguém inventa fundamento, paramenta ou ponto.
 
 ## Estilo fechado: rota C misturada

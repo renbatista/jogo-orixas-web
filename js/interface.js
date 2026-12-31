@@ -1,5 +1,5 @@
-import { cancela, distancia, forja, regioes, regiaoEm } from './mapa.js';
-import { orientacao, podeForjar } from './jornada.js';
+import { aberta, cancela, praca, regioes, regiaoEm } from './mapa.js';
+import { interacao, orientacao } from './jornada.js';
 
 const obter = id => document.getElementById(id);
 const toque = matchMedia('(any-pointer: coarse)').matches;
@@ -46,7 +46,7 @@ export function prepararInterface(novo, aoComecar) {
     pendente = true;
   };
   window.addEventListener('keydown', e => {
-    if (obter('confirmar-novo').open || (e.code === 'Space' && e.target === obter('novo-jogo'))) return;
+    if (obter('painel-forja').open || obter('confirmar-novo').open || (e.code === 'Space' && e.target === obter('novo-jogo'))) return;
     if (obter('jogo').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Space' || e.code === 'KeyJ') {
       e.preventDefault();
@@ -61,14 +61,17 @@ export function prepararInterface(novo, aoComecar) {
 }
 
 function objetivo(jogo) {
-  if (!jogo.poderes.includes('corte')) {
-    const ramal = jogo.x > -5 && jogo.z > -3 ? { x: -5, z: -3 } : forja;
-    return [ramal, 'Encontre a forja de Ogum'];
+  const fase = regiaoEm(jogo);
+  const corte = jogo.poderes.includes('corte');
+  if (fase) {
+    if (jogo.conexoes.includes(fase.id) || (fase.id === 'ogum' && !corte)) {
+      return [fase.entrada, 'Volte à encruzilhada'];
+    }
+    return fase.id === 'ogum' ? [cancela, 'Atravesse a cancela'] : [jogo.inimigos[0], 'Derrote o constructo'];
   }
-  if (!jogo.conexoes.includes('ogum')) return [cancela, 'Atravesse a cancela'];
-  const destino = regioes.filter(r => !jogo.conexoes.includes(r.id))
-    .sort((a, b) => distancia(a, jogo) - distancia(b, jogo))[0];
-  return [destino, destino?.nome ?? 'Caminhos restaurados'];
+  if (!corte) return [praca, 'Pegue a espada de Ogum'];
+  const destino = regioes.find(r => aberta(r, jogo.conexoes) && !jogo.conexoes.includes(r.id));
+  return [destino?.saida, destino?.nome ?? 'Caminhos restaurados'];
 }
 
 function indicarObjetivo(jogo) {
@@ -83,18 +86,20 @@ function indicarObjetivo(jogo) {
 }
 
 export function atualizarInterface(jogo) {
-  const nome = jogo.x > 5.6 && jogo.x < 12.9 && jogo.z < 0.4 && jogo.z > -9
-    ? 'Terreiro' : regiaoEm(jogo)?.nome ?? 'Encruzilhada';
-  escrever('lugar', nome);
-  const acao = podeForjar(jogo) ? 'Forjar' : 'Atacar';
+  const fase = regiaoEm(jogo);
+  escrever('lugar', fase?.nome ?? 'Encruzilhada · zona segura');
+  const acao = interacao(jogo) ?? (fase ? 'Atacar' : '');
+  obter('acao').hidden = !acao;
+  obter('atalho-acao').hidden = !acao;
   escrever('acao', acao);
   const rotuloEspada = jogo.ato ? `Ato ${jogo.ato} · Espada de Ogum` : 'Espada de Ogum';
-  escrever('golpe', acao === 'Forjar' ? acao : jogo.poderes.includes('corte') ? rotuloEspada : 'Empurrão');
+  escrever('golpe', acao !== 'Atacar' ? acao : jogo.poderes.includes('corte') ? rotuloEspada : 'Empurrão');
   if (obter('vida').value !== jogo.vida) obter('vida').value = jogo.vida;
   escrever('numero', jogo.vida + ' / 100');
   escrever('progresso', 'Conexões ' + jogo.conexoes.length + ' / ' + regioes.length);
   indicarObjetivo(jogo);
   escrever('aviso', orientacao(jogo, toque));
+  obter('aviso').classList.toggle('tutorial', !jogo.caminhou && !jogo.tempoMensagem);
   document.body.classList.toggle('ferido', jogo.invulneravel > 0.53 && jogo.vida < 100);
   document.body.classList.toggle('retorno', jogo.retorno > 0);
 }
