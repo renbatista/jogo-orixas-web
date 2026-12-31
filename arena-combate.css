@@ -71,7 +71,7 @@ meter::-moz-meter-bar { background: #e9593e; }
 .acoes-linha { display: flex; align-items: center; gap: 8px; }
 aside {
   top: max(env(safe-area-inset-top), var(--margem));
-  right: calc(max(env(safe-area-inset-right), var(--margem)) + 150px);
+  right: calc(max(env(safe-area-inset-right), var(--margem)) + 196px);
   text-align: right;
   pointer-events: none;
   text-shadow: 0 1px 4px #000, 0 0 12px #000;
