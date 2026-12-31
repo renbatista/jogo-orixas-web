@@ -54,7 +54,7 @@ button, kbd, #joystick {
   filter: drop-shadow(0 1px 5px #0009);
 }
 kbd { font: 13px/26px system-ui; min-width: 26px; text-align: center; border-radius: 5px; }
-kbd:last-of-type { margin-left: 16px; padding: 0 8px; }
+#atalho-acao kbd { margin-left: 16px; padding: 0 8px; }
 kbd:nth-child(4) { margin-right: 6px; }
 #joystick {
   display: none;
@@ -277,4 +277,8 @@ body.retorno::after { background: #0c1016b0; }
 }
 @media (orientation: portrait) {
   #aviso.tutorial { bottom: 19%; max-width: 75vw; }
+}
+
+@media (max-width: 410px), (orientation: landscape) and (max-width: 630px) {
+  header h1 { font-size: 16px; }
 }

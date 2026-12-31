@@ -4,20 +4,20 @@ import { construtor } from './geometria.js';
 import { estruturas } from './estruturas.js';
 import { mata } from './mata.js';
 import { personagens } from './sprites.js';
-import { terreno } from './terreno.js';
+import { ponte, terreno } from './terreno.js';
 import { hub } from './hub.js';
 import { bloqueado } from './movimento.js';
-import { cancela, forja as oficina } from './mapa.js';
+import { cancela, forja as oficina, regiaoEm, regioes } from './mapa.js';
 
 function iluminar(cena, leve) {
   cena.background = new T.Color(0xf6c58b);
-  cena.fog = new T.Fog(0xf2a55e, 34, 78);
-  cena.add(new T.HemisphereLight(0xffdfb0, 0x5c7398, 0.96));
-  const sol = new T.DirectionalLight(0xffa046, 5.8);
-  sol.position.set(-46, 23, -34);
+  cena.fog = new T.Fog(0xe2a55e, 35, 70);
+  cena.add(new T.HemisphereLight(0xffdfb0, 0x8492bc, 1.08));
+  const sol = new T.DirectionalLight(0xffb457, 5.3);
+  sol.position.set(-36, 38, -24);
   sol.target.position.set(0, 0, -2);
   sol.castShadow = true;
-  Object.assign(sol.shadow.camera, { left: -42, right: 42, top: 42, bottom: -42, near: 5, far: 135 });
+  Object.assign(sol.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 5, far: 135 });
   sol.shadow.mapSize.setScalar(leve ? 1024 : 2048);
   sol.shadow.normalBias = 0.03;
   sol.shadow.bias = -0.0003;
@@ -25,6 +25,7 @@ function iluminar(cena, leve) {
   const contraluz = new T.DirectionalLight(0xffd0a0, 0.78);
   contraluz.position.set(12, 6, 14);
   cena.add(contraluz);
+  return sol;
 }
 
 function feixes(cena) {
@@ -93,52 +94,66 @@ function poeira(cena, sorte, leve) {
 
   const douradaA = camada(leve ? 60 : 130, () => [sorte(-26, 22), sorte(0.35, 5.2), sorte(-22, 16)], 0xffd86e, 0.17, 0.72);
   const douradaB = camada(leve ? 50 : 110, () => [sorte(-26, 22), sorte(0.6, 6.0), sorte(-22, 16)], 0xffc668, 0.14, 0.62);
-  const ferrugem = camada(
-    leve ? 20 : 42,
-    () => [cancela.x + sorte(-4.2, 4.2), sorte(0.4, 3.0), cancela.z + sorte(-3.2, 3.2)],
-    0xff6b22, 0.13, 0.78,
-  );
   const forja = camada(
     leve ? 10 : 22,
     () => [oficina.x - 0.72 + sorte(-0.46, 0.46), sorte(0.6, 1.48), oficina.z + sorte(-0.1, 0.26)],
     0xff9b39, 0.065, 0.74,
   );
 
-  return (t, fechada) => {
+  return t => {
     douradaA.position.set(Math.sin(t * 0.24) * 1.15, Math.sin(t * 0.48) * 0.28, Math.cos(t * 0.14) * 0.85);
     douradaA.rotation.z = Math.sin(t * 0.17) * 0.045;
     douradaB.position.set(Math.cos(t * 0.19) * 0.95, Math.sin(t * 0.37 + 1.4) * 0.32, Math.sin(t * 0.16) * 0.75);
     douradaB.rotation.z = Math.cos(t * 0.15) * 0.038;
 
-    ferrugem.visible = fechada;
-    if (fechada) {
-      ferrugem.position.set(Math.sin(t * 0.45) * 0.35, ((t * 0.18) % 0.65), Math.cos(t * 0.38) * 0.25);
-    }
     forja.position.set(Math.sin(t * 0.6) * 0.18, ((t * 0.32) % 0.85), Math.cos(t * 0.5) * 0.14);
   };
 }
 
 export async function criarCena(leve) {
   const cena = new T.Scene();
-  iluminar(cena, leve);
-  feixes(cena);
+  const sol = iluminar(cena, leve);
   const m = await materiais(cena);
-  const g = construtor(cena, m);
+  const clareira = new T.Group(), estrada = new T.Group(), ogum = new T.Group();
+  cena.add(clareira, estrada, ogum);
+  const g = construtor(clareira, m);
+  const atualizarHub = hub(g, leve);
+  feixes(clareira);
+  const vento = poeira(clareira, g.sorte, leve);
+
+  // Apenas a fase ativa ocupa o cenário de travessia. A cancela de ferrugem
+  // e o marco da antiga forja pertencem exclusivamente à Estrada de Ogum.
+  const caminho = construtor(estrada, m);
+  terreno(caminho, leve, true);
+  ponte(caminho);
+  mata(caminho, leve, true);
+  caminho.montar();
+  const { grade, animar } = estruturas(ogum, m);
   const atores = await personagens(cena, g.sombra);
-  const { grade, animar: animarEstruturas } = estruturas(cena, m);
-  const corrente = terreno(g, leve);
-  const atualizarHub = hub(g);
-  mata(g, leve);
-  g.montar();
-  const vento = poeira(cena, g.sorte, leve);
+
+  let anterior;
   function atualizar(t, jogo, caminhada, dt = 0.016) {
-    const fechada = bloqueado(cancela, jogo.poderes);
-    const mudou = atualizarHub(t, jogo) || grade.visible !== fechada;
-    grade.visible = fechada;
-    animarEstruturas(t, jogo);
+    const fase = regiaoEm(jogo);
+    let mudou = fase !== anterior;
+    anterior = fase;
+    clareira.visible = !fase;
+    estrada.visible = !!fase;
+    ogum.visible = fase === regioes[0];
+    if (mudou) {
+      estrada.position.x = fase?.entrada.x ?? 0;
+      sol.target.position.set(estrada.position.x, 0, fase ? -15 : -2);
+      sol.position.copy(sol.target.position).add(new T.Vector3(-36, 38, -22));
+    }
+    if (!fase) {
+      mudou = atualizarHub(t, jogo) || mudou;
+      vento(t);
+    } else if (ogum.visible) {
+      const fechada = bloqueado(cancela, jogo.poderes);
+      mudou ||= grade.visible !== fechada;
+      grade.visible = fechada;
+      animar(t);
+    }
     const tremor = atores(jogo, t, caminhada, dt) ?? 0;
-    corrente(t);
-    vento(t, fechada);
     return { mudou, tremor };
   }
   return { cena, atualizar };

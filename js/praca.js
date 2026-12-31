@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { construtor } from './geometria.js';
 import { radial } from './materiais.js';
-import { estradas, forja, loja, lotes, praca } from './mapa.js';
+import { regioes, forja, loja, lotes, praca } from './mapa.js';
 
 const azul = 0x12355b, verde = 0x1e6b4f;
 const ferro = 0x43404a, bronze = 0xc79049;
@@ -62,7 +62,7 @@ function pedestal(g) {
   const { m, por, sorte } = g;
   const { x, z, raio } = praca;
   // Fiadas concêntricas de pedra, com juntas desencontradas.
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 8; i++) {
     const r = raio - 0.23 - i * 0.44;
     const n = Math.round(2 * Math.PI * r / (i ? 0.68 : 0.52));
     for (let j = 0; j < n; j++) {
@@ -114,10 +114,10 @@ function pedestal(g) {
 
 function oficina(g) {
   const { m, por, sorte } = g;
-  const { x, z } = forja;
+  const x = 0, z = 0;
   const boca = x - 0.72;
   g.escurecer(x, z, 6.5, 4.8);
-  por('bloco', m.pedra, [x, 0.07, z], [forja.largura, 0.17, forja.fundo]);
+  por('bloco', m.pedra, [x, 0.07, z], [4.25, 0.17, 3.02]);
   por('bloco', m.pedra, [boca, 1.08, z - 0.69], [2.08, 2, 1.18], 0xa07863);
   for (let i = 0; i < 6; i++) {
     const l = Math.max(0.81, 1.97 - 0.36 * i);
@@ -183,7 +183,7 @@ function porta({ m, por }, x, z, lado, aberta) {
 
 function barraca(g) {
   const { m, por } = g;
-  const { x, z, largura } = loja;
+  const x = 0, z = 0, largura = 3.1;
   const frente = z + 0.42;
   g.escurecer(x, z, 5.1, 4.5);
   por('bloco', m.madeira, [x, 1.1, z - 0.52], [largura - 0.12, 2.19, 1.77]);
@@ -216,7 +216,7 @@ function barraca(g) {
     partes.por('bloco', m.simples, [x, 0.84, frente + 0.46], [0.065, 0.15, 0.04], 0x261c18);
     for (let i = -5; i <= 5; i++) {
       const u = x + i * 0.272, h = 2.41 + 0.007 * i * i;
-      const cor = i % 3 ? 0xbf9160 : 0x846444;
+      const cor = i % 3 ? 0xaf895d : 0x98734d;
       partes.por('bloco', m.simples, [u, h, z + 0.49], [0.275, 0.085, 1.82], cor, [0.43, 0, 0]);
       partes.por('bloco', m.simples, [u, h - 0.46, z + 1.31], [0.274, 0.25, 0.07], cor);
     }
@@ -279,12 +279,12 @@ function terrenoVazio(g, lote, coberto) {
 }
 
 function trilhos({ m, por }) {
-  const rota = estradas[0];
+  const rota = regioes[0].caminho;
   for (let i = 1; i < rota.length; i++) {
     const [x, z] = rota[i - 1], [u, v] = rota[i];
     const a = Math.atan2(u - x, v - z);
     const comprimento = Math.hypot(u - x, v - z);
-    const margem = i === 1 ? 1.12 : 0;
+    const margem = i === 1 ? 1.22 : 0;
     const ponto = (d, lado, y) => [x + d * Math.sin(a) + lado * Math.cos(a), y,
       z + d * Math.cos(a) - lado * Math.sin(a)];
     for (let d = margem; d < comprimento; d += 0.64) {
@@ -298,15 +298,16 @@ function trilhos({ m, por }) {
   }
 }
 
-function marco(g, x, z, cor) {
-  const { m, por } = g;
-  por('tronco', m.casca, [x, 1.12, z], [0.21, 2.34, 0.21]);
-  por('bloco', m.madeira, [x + 0.18, 1.88, z], [1.32, 0.38, 0.13]);
-  por('bloco', m.madeira, [x + 0.83, 1.88, z], [0.275, 0.275, 0.13], 0xffffff, [0, 0, Math.PI/4]);
-  for (const s of lados) {
-    faixa(g, [[x, 1.87, z + 0.1], [x + s*0.16, 1.51, z + 0.17],
-      [x + s*0.32, 1, z + 0.23], [x + s*0.3, 0.72 + 0.14*s, z + 0.3]], 0.18, cor);
-  }
+function posicionar(g, local, escala, construir) {
+  const grupo = new T.Group();
+  grupo.position.set(local.x, 0, local.z);
+  grupo.rotation.y = local.angulo;
+  grupo.scale.setScalar(escala);
+  g.cena.add(grupo);
+  const partes = construtor(grupo, g.m);
+  const estado = construir(partes);
+  partes.montar();
+  return estado;
 }
 
 export function montarPraca(g) {
@@ -315,13 +316,12 @@ export function montarPraca(g) {
   g.m.pisoLote.transparent = false;
   g.m.halo = radial([[0, 1], [0.2, 0.5], [0.58, 0.1], [1, 0]]);
   const espada = pedestal(g);
-  const fogo = oficina(g);
-  const portas = barraca(g);
-  terrenoVazio(g, lotes[0], true);
-  terrenoVazio(g, lotes[1], false);
+  const fogo = posicionar(g, forja, 1.25, oficina);
+  const portas = posicionar(g, loja, 1.4, barraca);
+  lotes.forEach((lote, i) => posicionar(g, lote, 1.3, partes => terrenoVazio(partes, {
+    x: 0, z: 0, largura: lote.largura / 1.3, fundo: lote.fundo / 1.3,
+  }, i === 0)));
   trilhos(g);
-  marco(g, 3.98, -3.18, 0x1f8a8c);
-  marco(g, 7.17, 1.48, 0xd99a16);
   return (t, jogo) => {
     const presente = !jogo.poderes.includes('corte');
     const aberta = jogo.conexoes.includes('ogum');
@@ -329,7 +329,7 @@ export function montarPraca(g) {
     espada.visible = presente;
     portas.aberta.visible = aberta;
     portas.fechada.visible = !aberta;
-    fogo.intensity = 9 + 0.91 * Math.sin(t * 6) + 0.57 * Math.sin(t * 13);
+    fogo.intensity = 18 + 0.91 * Math.sin(t * 6) + 0.57 * Math.sin(t * 13);
     return mudou;
   };
 }
