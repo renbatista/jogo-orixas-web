@@ -16,7 +16,7 @@ test('bloqueio aceita o poder específico e pode ser usado em outra região', ()
   assert.ok(mover(p, frente, 3, ['corte']).z < cancela.z);
 });
 
-test('todas as rotas são contínuas e o ramal antigo é acessível antes do corte', () => {
+test('rotas do hub e pontes são contínuas e a forja apagada fica depois da cancela', () => {
   for (const { caminho, saida } of regioes) {
     const rota = [...caminho.slice(0,-1), [saida.x-Math.sin(saida.angulo), saida.z-Math.cos(saida.angulo)]];
     for (let j = 1; j < rota.length; j++) {
@@ -25,7 +25,8 @@ test('todas as rotas são contínuas e o ramal antigo é acessível antes do cor
       assert.ok(distancia(destino, { x: a, z: b }) < 0.001, 'trecho até ' + [a, b]);
     }
   }
-  assert.ok(livre(forjaAntiga));
+  assert.ok(!livre(forjaAntiga));
+  assert.ok(livre(forjaAntiga, ['corte']));
   for (const { entrada, saida } of regioes) {
     assert.ok(!livre(saida));
     const ponte = { x: entrada.x, z: -6 };
@@ -78,6 +79,6 @@ test('do nascimento chega-se à praça, aos serviços e a todas as saídas sem c
   for (const alvo of alvos) assert.ok(fila.some(p => distancia(p, alvo) < 0.24), JSON.stringify(alvo));
   assert.ok(!fila.some(p => cancela.protege(p)));
   for (const { entrada } of regioes) assert.ok(!fila.some(p => distancia(p, entrada) < 30));
-  const ramal = mover(regioes[0].entrada, { x: 0, z: -1 }, 17/5.4);
-  assert.ok(distancia(mover(ramal, { x: -1, z: 0 }, 4/5.4), forjaAntiga) < 0.01);
+  const ramal = mover({ x: 80, z: -237 }, { x: -1, z: 0 }, 8/5.4, ['corte']);
+  assert.ok(distancia(ramal, forjaAntiga) < 0.01);
 });

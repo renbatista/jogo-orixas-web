@@ -6,8 +6,8 @@ import { atualizarJogo, iniciarJornada } from '../js/jornada.js';
 import { ATOS, pose } from '../js/protagonista.js';
 import { regioes } from '../js/mapa.js';
 
-function naEstrada() {
-  return iniciarJornada({ ...regioes[0].entrada, z: -12, vida: 100, poderes: [], conexoes: [] });
+function naMata() {
+  return iniciarJornada({ ...regioes[1].entrada, z: -12, vida: 100, poderes: [], conexoes: ['ogum'] });
 }
 
 const parado = { x: 0, z: 0 };
@@ -45,7 +45,7 @@ test('manifesto definitivo valida 160x160 do protagonista, 192x192 do constructo
 });
 
 test('combo em X encadeia Ato 1 -> Ato 2 (rastro X) -> Ato 3 e volta à guarda sem novo comando', () => {
-  const j = naEstrada();
+  const j = naMata();
   j.poderes.push('corte');
   j.inimigos = [];
 
@@ -78,7 +78,7 @@ test('combo em X encadeia Ato 1 -> Ato 2 (rastro X) -> Ato 3 e volta à guarda s
 });
 
 test('sem encadear, Ato 1 volta à guarda após a janela extra ou ao caminhar', () => {
-  const j = naEstrada();
+  const j = naMata();
   j.poderes.push('corte');
   j.inimigos = [];
 
@@ -95,38 +95,38 @@ test('sem encadear, Ato 1 volta à guarda após a janela extra ou ao caminhar', 
   assert.equal(j.ato, 0);
 });
 
-test('corte avança o corpo, acerta só quem está na frente e 3 atos derrubam o constructo de Ogum', () => {
-  const j = naEstrada();
+test('corte avança o corpo, acerta só quem está na frente e 3 atos derrubam o constructo da mata', () => {
+  const j = naMata();
   j.poderes.push('corte');
-  const ogum = j.inimigos.find(e => e.id === 'ogum');
-  Object.assign(j, { x: ogum.x - 2.1, z: ogum.z, frente: { x: 1, z: 0 } });
+  const alvo = j.inimigos.find(e => e.id === 'mata');
+  Object.assign(j, { x: alvo.x - 2.1, z: alvo.z, frente: { x: 1, z: 0 } });
 
   const xInicial = j.x;
   atualizarJogo(j, parado, true, 0.01);
   for (let i = 0; i < 6; i++) atualizarJogo(j, parado, false, 0.04);
 
   assert.ok(j.x > xInicial + 0.15, 'protagonista deve avançar no corte');
-  assert.equal(ogum.vida, vidaConstructo - ATOS[1].dano);
-  assert.ok(ogum.flashBranco > 0);
-  assert.ok(ogum.impacto > 0);
+  assert.equal(alvo.vida, vidaConstructo - ATOS[1].dano);
+  assert.ok(alvo.flashBranco > 0);
+  assert.ok(alvo.impacto > 0);
   assert.ok(j.eventos.some(ev => ev.tipo === 'acerto' && ev.ato === 1));
 
   // Ato 2
-  ogum.x = j.x + 2.0;
+  alvo.x = j.x + 2.0;
   atualizarJogo(j, parado, true, 0.02);
   for (let i = 0; i < 8; i++) atualizarJogo(j, parado, false, 0.04);
-  assert.equal(ogum.vida, vidaConstructo - ATOS[1].dano - ATOS[2].dano);
+  assert.equal(alvo.vida, vidaConstructo - ATOS[1].dano - ATOS[2].dano);
 
   // Ato 3 derruba o constructo e inicia desmoronamento
-  ogum.x = j.x + 2.1;
+  alvo.x = j.x + 2.1;
   atualizarJogo(j, parado, true, 0.02);
   for (let i = 0; i < 12; i++) atualizarJogo(j, parado, false, 0.04);
-  assert.equal(ogum.vida, 0);
+  assert.equal(alvo.vida, 0);
   assert.ok(j.eventos.some(ev => ev.tipo === 'acerto' && ev.ato === 3 && ev.morreu));
 });
 
 test('dano em 4 direções, queda/morte em 6 quadros e estados/espelho do constructo 192x192', () => {
-  const j = naEstrada();
+  const j = naMata();
   j.poderes.push('corte');
   j.frente = { x: 0, z: -1 }; // norte
   assert.equal(ferir(j, 20), true);

@@ -22,9 +22,15 @@ A conexão restaurada libera a loja no hub e a saída para Oxóssi. A espada e o
 
 ## Fatias em ordem
 
-1. Mapa, colisões, atalho, checkpoints e retorno.
+1. **Entregue** — Mapa, colisões, atalho, checkpoints e retorno.
 2. Encontros.
 3. Puzzles de corte.
 4. Chefe em três fases.
 5. NPC e recompensas.
 6. Balanceamento com cronômetro.
+
+## Medição da fatia 1
+
+O teste percorre o eixo da estrada em XZ, da entrada até o limite de colisão do portão, com o poder de corte e o atalho fechado. São aproximadamente **465 m**, ou **1 min 26 s** a 5,4 m/s sem paradas. A volta segue a mesma estrada. O mirante na Estrada alta permite olhar o caminho de volta sem mudar a orientação dos controles.
+
+A arena está construída atrás do portão selado. Não há encontros nem forma de liberar o atalho nesta fatia. As posições reservadas para as fatias seguintes estão em [js/ogum.js](../js/ogum.js).

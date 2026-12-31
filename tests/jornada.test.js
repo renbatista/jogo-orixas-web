@@ -27,9 +27,10 @@ function voltar(j) {
   assert.deepEqual(j.inimigos, []);
 }
 
-test('empurra com a mão, recebe a espada na praça e abre a cancela', () => {
+test('empurra com a mão, recebe a espada na praça e acerta com o corte', () => {
   const j = iniciarJornada();
-  entrar(j);
+  j.conexoes.push('ogum');
+  entrar(j, regioes[1]);
   const e = j.inimigos[0];
   assert.deepEqual(j.poderes, []);
   j.x = e.x + 1;
@@ -43,22 +44,20 @@ test('empurra com a mão, recebe a espada na praça e abre a cancela', () => {
   Object.assign(j, { x: praca.x, z: praca.z + 2 });
   atualizarJogo(j, parado, true, 0.5);
   assert.deepEqual(j.poderes, ['corte']);
-  entrar(j);
+  entrar(j, regioes[1]);
   const alvo = j.inimigos[0];
   Object.assign(j, { x: alvo.x + 1, z: alvo.z });
   atacar(j);
   assert.equal(alvo.vida, 90); // preparação antes do corte
   combater(j, 0.16);
   assert.equal(alvo.vida, 66);
-  Object.assign(j, { x: cancela.x, z: cancela.z - 2 });
-  atualizarJogo(j, parado, false, 0.1);
-  assert.deepEqual(j.conexoes, ['ogum']);
-  assert.ok(!j.inimigos.some(e => e.id === 'ogum'));
+  assert.equal(j.ato, 1);
 });
 
 test('constructo persegue, anuncia o golpe e só causa dano se alcançar o jogador', () => {
   const j = iniciarJornada();
-  entrar(j);
+  j.conexoes.push('ogum');
+  entrar(j, regioes[1]);
   const e = j.inimigos[0];
   Object.assign(j, { x: e.x - 4, z: e.z });
   for (let i = 0; i < 12; i++) combater(j, 0.1);
@@ -75,8 +74,9 @@ test('constructo persegue, anuncia o golpe e só causa dano se alcançar o jogad
 
 test('morte retorna ao hub com vida cheia, poderes e conexões restauradas', () => {
   const j = iniciarJornada();
-  entrar(j);
-  Object.assign(j, { z: -12, poderes: ['corte'], conexoes: ['mata'] });
+  j.conexoes.push('ogum');
+  entrar(j, regioes[1]);
+  Object.assign(j, { z: -12, poderes: ['corte'], conexoes: ['ogum'] });
   ferir(j, 150);
   assert.equal(j.vida, 0);
   assert.ok(j.retorno > 0);
@@ -84,7 +84,7 @@ test('morte retorna ao hub com vida cheia, poderes e conexões restauradas', () 
   assert.equal(distancia(j, inicio), 0);
   assert.equal(j.vida, vidaMaxima);
   assert.deepEqual(j.poderes, ['corte']);
-  assert.deepEqual(j.conexoes, ['mata']);
+  assert.deepEqual(j.conexoes, ['ogum']);
   assert.deepEqual(j.inimigos, []);
   assert.equal(ferir(j, 20), false);
 });
@@ -118,10 +118,10 @@ test('save recupera posição e progresso, valida o limite da cancela e ignora o
   assert.deepEqual([...dados.keys()], ['jogo-orixas-save']);
   assert.deepEqual(carregar(), estado);
   salvar({ ...estado, poderes: [] });
-  assert.equal(distancia(carregar(), inicio), 0);
+  assert.equal(distancia(carregar(), regioes[0].entrada), 0);
   assert.deepEqual(carregar().conexoes, ['praia']);
   salvar({ ...estado, vida: 0 });
-  assert.deepEqual(carregar(), { ...estado, ...inicio, vida: vidaMaxima });
+  assert.deepEqual(carregar(), { ...estado, ...regioes[0].entrada, vida: vidaMaxima });
   dados.set('jogo-orixas-save', '{"x":0,"z":7}');
   assert.equal(carregar(), null);
   dados.set('jogo-orixas-save', '{');
@@ -151,7 +151,7 @@ test('cada conexão abre a próxima saída e persiste uma única vez após derro
   const retomada = iniciarJornada({ ...inicio, vida: 100, poderes: [], conexoes: j.conexoes.slice(1) });
   assert.deepEqual(retomada.inimigos, []);
   entrar(retomada);
-  assert.deepEqual(retomada.inimigos.map(e => e.id), ['ogum']);
+  assert.deepEqual(retomada.inimigos, []);
 });
 
 test('nasce ao sul, olha para a espada e pega o corte uma única vez', () => {
@@ -210,6 +210,8 @@ test('só a conexão com Ogum abre a loja e os lotes não concedem desbloqueios'
   Object.assign(j, { x: cancela.x, z: cancela.z - 2 });
   atualizarJogo(j, parado, false, 0.05);
   voltar(j);
+  assert.deepEqual(j.conexoes, ['praia']);
+  j.conexoes.push('ogum'); // Partida com vitória já registrada.
   aproximar(j, loja);
   atualizarJogo(j, parado, true, 0.05);
   assert.equal(orientacao(j, false), 'Loja aberta — o estoque chega em breve');
@@ -292,14 +294,16 @@ test('apenas Ogum começa aberto e nem o corte nem um save abrem uma saída tran
 test('voltar descarta perseguição e golpe iminente, inclusive após recarregar o save', t => {
   simularStorage(t);
   const j = iniciarJornada();
-  entrar(j);
+  j.poderes.push('corte');
+  j.conexoes.push('ogum');
+  entrar(j, regioes[1]);
   j.z = -8;
   atualizarJogo(j, parado, false, 0.1);
   const [e] = j.inimigos;
   assert.ok(e.andando);
   salvar(j);
-  assert.deepEqual(iniciarJornada(carregar()).inimigos.map(e => e.id), ['ogum']);
-  Object.assign(e, regioes[0].entrada, { preparo: 0.01 });
+  assert.deepEqual(iniciarJornada(carregar()).inimigos.map(e => e.id), ['mata']);
+  Object.assign(e, regioes[1].entrada, { preparo: 0.01 });
   voltar(j);
   for (let i = 0; i < 80; i++) atualizarJogo(j, parado, true, 0.1);
   assert.equal(j.vida, 100);
@@ -307,7 +311,7 @@ test('voltar descarta perseguição e golpe iminente, inclusive após recarregar
   salvar(j);
   const retomada = iniciarJornada(carregar());
   assert.deepEqual(retomada.inimigos, []);
-  entrar(retomada);
+  entrar(retomada, regioes[1]);
   assert.equal(distancia(retomada.inimigos[0], retomada.inimigos[0].origem), 0);
 });
 
@@ -328,13 +332,13 @@ test('trajeto jogável do nascimento a Ogum e de volta, só por movimento e inte
   assert.deepEqual(j.inimigos, []);
   agir('Entrar');
   assert.equal(regiaoEm(j), regioes[0]);
-  assert.deepEqual(j.inimigos.map(e => e.id), ['ogum']);
+  assert.deepEqual(j.inimigos, []);
   andar(0, -1, 46);
   assert.ok(j.z < cancela.z);
-  assert.deepEqual(j.conexoes, ['ogum']);
+  assert.deepEqual(j.conexoes, []);
   andar(0, 1, 46);
   agir('Voltar');
   assert.equal(distancia(j, inicio), 0);
   assert.deepEqual(j.inimigos, []);
-  assert.ok(aberta(regioes[1], j.conexoes));
+  assert.ok(!aberta(regioes[1], j.conexoes));
 });

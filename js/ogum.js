@@ -49,7 +49,13 @@ export const checkpoints = [
 ];
 export const rotaOgum = areasOgum.flatMap(a => a.secoes.slice(1).map(([x, z]) => ({ x, z })));
 
-export function areaOgum({ z }) {
+function noAtalho({ x, z }) {
+  const a = atalhoOgum;
+  return z < -118 && z > -166 && Math.abs(x-a.x) <= a.largura/2;
+}
+
+export function areaOgum({ x, z }) {
+  if (noAtalho({ x, z })) return areasOgum[z > atalhoOgum.portao ? 2 : 3];
   if (z < portaoChefe.z) return arenaOgum;
   return areasOgum.find(a => z <= a.inicio && z > a.fim) ?? areasOgum.at(-1);
 }
@@ -122,8 +128,8 @@ export function objetivoOgum(jogo, entrada) {
   const texto = volta ? 'Volte à encruzilhada' : proxima?.nome ?? 'Portão do Ferreiro';
   // A seta segue as curvas do laço em vez de apontar através da mata.
   const a = atalhoOgum;
-  if (jogo.z < -118 && jogo.z > -165 && Math.abs(jogo.x-a.x) <= a.largura/2) {
-    const recuar = volta || (!jogo.desbloqueios.includes(a.flag) && jogo.z > a.portao);
+  if (noAtalho(jogo)) {
+    const recuar = jogo.desbloqueios.includes(a.flag) ? volta : jogo.z > a.portao;
     return [{ x: a.x, z: recuar ? a.inicio : a.fim }, texto];
   }
   const alvo = volta ? rotaOgum.findLast(p => p.z > jogo.z+1) ?? entrada
