@@ -77,7 +77,7 @@ function objetivo(jogo) {
 }
 
 function indicarObjetivo(jogo) {
-  const [destino, texto] = objetivo(jogo);
+  const [destino, texto] = jogo.vista ? [null, 'Mirante'] : objetivo(jogo);
   escrever('missao', texto);
   const seta = obter('seta');
   seta.style.display = destino ? '' : 'none';

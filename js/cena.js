@@ -1,3 +1,6 @@
+import { alturaOgum } from './ogum.js';
+import { marcosOgum } from './marcos-ogum.js';
+import { paisagemOgum } from './paisagem-ogum.js';
 import * as T from 'three';
 import { materiais, radial } from './materiais.js';
 import { construtor } from './geometria.js';
@@ -129,7 +132,11 @@ export async function criarCena(leve) {
   mata(caminho, leve, true);
   caminho.montar();
   const { grade, animar } = estruturas(ogum, m);
-  const atores = await personagens(cena, g.sombra);
+  const paisagem = paisagemOgum(ogum, m, leve);
+  const marcos = marcosOgum(ogum, m);
+  const planoAtores = new T.Group();
+  cena.add(planoAtores);
+  const atores = await personagens(planoAtores, g.sombra);
 
   let anterior;
   function atualizar(t, jogo, caminhada, dt = 0.016) {
@@ -137,11 +144,19 @@ export async function criarCena(leve) {
     let mudou = fase !== anterior;
     anterior = fase;
     clareira.visible = !fase;
-    estrada.visible = !!fase;
+    estrada.visible = !!fase && fase !== regioes[0];
     ogum.visible = fase === regioes[0];
+    planoAtores.position.y = ogum.visible ? alturaOgum(jogo.z) : 0;
+    if (ogum.visible) {
+      const loteNovo = paisagem(jogo.z);
+      const mudouPortao = marcos(jogo);
+      mudou ||= loteNovo || mudouPortao || Math.abs(sol.target.position.z-jogo.z)>11
+        || Math.abs(sol.target.position.x-jogo.x)>10;
+    }
     if (mudou) {
       estrada.position.x = fase?.entrada.x ?? 0;
-      sol.target.position.set(estrada.position.x, 0, fase ? -15 : -2);
+      if (ogum.visible) sol.target.position.set(jogo.x, planoAtores.position.y, jogo.z);
+      else sol.target.position.set(estrada.position.x, 0, fase ? -15 : -2);
       sol.position.copy(sol.target.position).add(new T.Vector3(-36, 38, -22));
     }
     if (!fase) {

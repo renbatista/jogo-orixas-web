@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { radial } from './materiais.js';
 import { construtor } from './geometria.js';
-import { cancela, forjaAntiga as bigorna } from './mapa.js';
+import { cancela } from './mapa.js';
 
 const escuro = 0x523930;
 const oxido = 0xe85a18;
@@ -122,7 +122,6 @@ export function estruturas(mundo, materiais) {
   folhas.add(ferrugemBrilho, ferrugemLuz);
 
   escurecer(0, 0, 8, 1.2);
-  marcoApagado(g);
   grade.montar();
   g.montar();
 
@@ -136,8 +135,7 @@ export function estruturas(mundo, materiais) {
   return { grade: folhas, animar };
 }
 
-function marcoApagado({ m, por, escurecer, sorte }) {
-  const x = bigorna.x - cancela.x - 3.25, z = bigorna.z - cancela.z - 3.6;
+export function marcoApagado({ m, por, escurecer, sorte }, { x, z }) {
   const bloco = (mat, dx, y, dz, tam, cor, rot) => por('bloco', mat, [x + dx, y, z + dz], tam, cor, rot);
   escurecer(x, z, 12, 9);
   bloco(m.pedra, 0, 1.55, -1.4, [7, 3.1, 4.6], 0x817561);

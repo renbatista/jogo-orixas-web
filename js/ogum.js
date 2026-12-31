@@ -35,6 +35,7 @@ export const areasOgum = [
   ], { carga: [73, -373] }),
 ];
 
+export const mirante = { x: 84, z: -394 };
 export const portaoChefe = { x: 80, z: -420 };
 export const arenaOgum = {
   id: 'arena', nome: 'Arena do Ferreiro de Ferrugem', x: 80, z: -433, raio: 13.5,
@@ -81,6 +82,11 @@ function base(tipo, x, z, largura, fundo) {
   return { tipo, x, z, largura, fundo };
 }
 export const estruturasOgum = [
+  ...checkpoints.flatMap(p => [-1,1].map(s => base('lanterna',p.x+s*2.5,p.z,0.65,0.65))),
+  ...[-313,-327].flatMap(z => [-1,1].map(s => base('muro',84+s*6.5,z,5,0.36))),
+  ...[[60,67], [71,74], [78,80]].map(([a,b]) => base('muro',(a+b)/2,-165,b-a,0.25)),
+  ...[64,76].map(x => base('muro',x,-187,8,0.25)),
+  base('mirante', mirante.x, mirante.z, 0.42, 0.42),
   base('vagao', 91, -64, 3.4, 7),
   base('canteiros', 76, -107, 5, 11),
   base('cerca', 62, -108, 0.35, 13),
@@ -112,7 +118,7 @@ export function pertoDoPortao(p) {
 export function objetivoOgum(jogo, entrada) {
   const volta = jogo.conexoes.includes('ogum') || !jogo.poderes.includes('corte');
   const area = areaOgum(jogo);
-  const proxima = areasOgum[areasOgum.indexOf(area)+1];
+  const proxima = area === arenaOgum ? null : areasOgum[areasOgum.indexOf(area)+1];
   const texto = volta ? 'Volte à encruzilhada' : proxima?.nome ?? 'Portão do Ferreiro';
   // A seta segue as curvas do laço em vez de apontar através da mata.
   const a = atalhoOgum;

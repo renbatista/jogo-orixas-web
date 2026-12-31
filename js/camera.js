@@ -1,3 +1,4 @@
+import { alturaOgum } from './ogum.js';
 import { regiaoEm } from './mapa.js';
 import { PerspectiveCamera } from 'three';
 
@@ -13,10 +14,17 @@ export function criarCamera() {
       : Math.min(48, 36 * Math.max(1, 1.15 / camera.aspect));
     camera.updateProjectionMatrix();
   }
-  function seguir({ x, z }, shakeX = 0, shakeY = 0) {
+  function seguir({ x, z, vista }, shakeX = 0, shakeY = 0) {
     const escala = camera.aspect < 0.85 ? 1.15 : camera.aspect > 1.28 ? 1.0 : 1.05;
     const fase = regiaoEm({ x });
-    camera.position.set(x + shakeX, (fase ? 12.6 : 15.9) * escala + shakeY, z + (fase ? 16.2 : 18.1) * escala);
+    const piso = fase?.id === 'ogum' ? alturaOgum(z) : 0;
+    const giro = vista ? Math.PI - 0.42 : 0;
+    camera.rotation.set(inclinacaoCamera, giro, 0, 'YXZ');
+    if (vista) {
+      camera.position.set(x + Math.sin(giro)*17, piso + 14.5, z + Math.cos(giro)*17);
+      return;
+    }
+    camera.position.set(x + shakeX, piso + (fase ? 12.6 : 15.9) * escala + shakeY, z + (fase ? 16.2 : 18.1) * escala);
   }
   ajustar();
   return { camera, ajustar, seguir };

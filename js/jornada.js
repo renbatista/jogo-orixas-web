@@ -1,4 +1,4 @@
-import { checkpoints, pertoDoPortao } from './ogum.js';
+import { checkpoints, mirante, pertoDoPortao } from './ogum.js';
 import { aberta, cancela, distancia, distanciaBorda, forja, inicio, loja, lotes, praca, regioes, regiaoEm, saidaProxima } from './mapa.js';
 import { mover } from './movimento.js';
 import { atacar, combater, criarConstructos, vidaMaxima } from './combate.js';
@@ -16,7 +16,7 @@ export function iniciarJornada(salvo) {
     nivelEspada: 1, desbloqueios: [], ...estado,
     inimigos: habitantes(fase, estado.conexoes),
     frente: { x: 0, z: -1 },
-    sobreCheckpoint: false, espera: 0, golpe: 0, ato: 0, tempoAto: 0,
+    vista: false, sobreCheckpoint: false, espera: 0, golpe: 0, ato: 0, tempoAto: 0,
     impactoAplicado: false, filaCombo: false, hitstop: 0,
     // No hub o relógio de combate fica parado. A proteção permanece ativa
     // abaixo do limiar visual de dano até iniciar uma fase.
@@ -42,6 +42,7 @@ export function podePegarEspada(jogo) {
 export function interacao(jogo) {
   if (jogo.retorno || jogo.ato) return null;
   const fase = regiaoEm(jogo);
+  if (fase === regioes[0] && distancia(jogo, mirante) <= 2.6) return jogo.vista ? 'Fechar' : 'Olhar';
   if (fase === regioes[0] && pertoDoPortao(jogo)) return 'Examinar';
   if (fase) return distancia(jogo, fase.entrada) <= 2.6 ? 'Voltar' : null;
   if (podePegarEspada(jogo)) return 'Pegar espada';
@@ -107,6 +108,15 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
     jogo.inimigos.length = 0;
     if (acao) return agirNoHub(jogo);
   } else {
+    // A vista é fixa e opcional. Mover volta à câmera de jogo antes de andar.
+    if (jogo.vista) {
+      if (acao || direcao.x || direcao.z || jogo.retorno) jogo.vista = false;
+      return;
+    }
+    if (acao && interacao(jogo) === 'Olhar') {
+      jogo.vista = true;
+      return;
+    }
     if (acao && interacao(jogo) === 'Voltar') {
       viajar(jogo, inicio);
       return;
@@ -147,6 +157,8 @@ export function orientacao(jogo, toque) {
     return 'Você caiu. Voltando à encruzilhada…';
   }
   if (pertoDoPortao(jogo)) return selo;
+  if (jogo.vista) return 'Vista da estrada · Mova-se para voltar';
+  if (interacao(jogo) === 'Olhar') return toque ? 'Toque em Olhar · Mirante' : 'Espaço ou J · Olhar a estrada';
   if (jogo.tempoMensagem > 0) return jogo.mensagem;
   const local = interacao(jogo);
   const saida = saidaProxima(jogo);

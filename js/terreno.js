@@ -7,20 +7,21 @@ export function borda(x, z) {
     ...construcoes.map(c => distanciaBorda({ x, z }, c) - 0.68));
 }
 
-export function terreno({ cena, m, sorte }, leve, fase = false) {
+export function terreno({ cena, m, sorte }, leve, fase = false, trecho = null) {
   const n = leve ? 120 : 208;
-  const base = new T.PlaneGeometry(80, 80, n, n);
+  const base = trecho ? new T.PlaneGeometry(60, 40, n*0.75, n/2) : new T.PlaneGeometry(80, 80, n, n);
   base.rotateX(-Math.PI / 2);
-  if (fase) base.translate(0, 0, -15);
+  if (trecho) base.translate(80, 0, trecho.z);
+  else if (fase) base.translate(0, 0, -15);
   const terra = base.clone();
   const { position, uv } = base.attributes;
   const musgo = [], barro = [], indices = [];
   for (let i = 0; i < position.count; i++) {
     const x = position.getX(i), z = position.getZ(i);
-    const d = fase ? Math.abs(x) - (z < -9 && z > -21 ? 5.2 : 2.9) : borda(x, z);
+    const d = trecho ? trecho.margem(x, z) : fase ? Math.abs(x) - (z < -9 && z > -21 ? 5.2 : 2.9) : borda(x, z);
     const relevo = Math.sin(1.6*x + z) * Math.cos(z*1.3);
     const margem = fase ? Math.abs(x) - 6 : Math.hypot(x, z) - 12;
-    const subida = Math.max(0, Math.min(d-0.6, margem)) * (0.24 + 0.11*relevo);
+    const subida = trecho ? trecho.altura(x, z, d) : Math.max(0, Math.min(d-0.6, margem)) * (0.24 + 0.11*relevo);
     const vale = fase && z > -8 && z < -4 ? 0.7 : 0;
     const altura = subida - vale - 0.046 + relevo * 0.004;
     position.setY(i, altura);
@@ -52,13 +53,13 @@ export function terreno({ cena, m, sorte }, leve, fase = false) {
   }
 }
 
-export function ponte({ por, m }) {
-  por('bloco', m.simples, [0, -0.38, -6], [60, 0.08, 4.1], 0x236068);
+export function ponte({ por, m }, x = 0) {
+  por('bloco', m.simples, [x, -0.38, -6], [60, 0.08, 4.1], 0x236068);
   for (let i = 0; i < 14; i++) {
-    por('bloco', m.madeira, [0, 0.04, -4 - 0.3*i], [4.5, 0.18, 0.286], 0xffe2bb);
+    por('bloco', m.madeira, [x, 0.04, -4 - 0.3*i], [4.5, 0.18, 0.286], 0xffe2bb);
   }
   for (const s of [-1, 1]) {
-    for (const z of [-4, -6, -8]) por('tronco', m.casca, [s*2.2, 0.4, z], [0.21, 1.65, 0.21]);
-    por('bloco', m.madeira, [s*2.2, 1.08, -6], [0.14, 0.14, 4.35]);
+    for (const z of [-4, -6, -8]) por('tronco', m.casca, [x+s*2.2, 0.4, z], [0.21, 1.65, 0.21]);
+    por('bloco', m.madeira, [x+s*2.2, 1.08, -6], [0.14, 0.14, 4.35]);
   }
 }
