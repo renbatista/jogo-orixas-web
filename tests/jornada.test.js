@@ -23,6 +23,8 @@ test('começa desarmado, empurra com a mão e só recebe a espada na forja', () 
   assert.deepEqual(j.poderes, ['corte']);
   Object.assign(j, { x: e.x + 1, z: e.z });
   atacar(j);
+  assert.equal(e.vida, 40); // preparação antes do corte
+  combater(j, 0.14);
   assert.equal(e.vida, 4);
   Object.assign(j, { x: -12, z: -14 });
   atualizarJogo(j, parado, false, 0.1);

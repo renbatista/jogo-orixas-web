@@ -39,6 +39,7 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
   }
   if (acao) {
     if (podeForjar(jogo)) {
+      jogo.golpe = jogo.espera = 0;
       jogo.poderes.push('corte');
       avisar(jogo, 'Espada de Ogum forjada · Corte adquirido');
     } else {

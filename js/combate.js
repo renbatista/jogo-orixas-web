@@ -1,5 +1,6 @@
 import { distancia, inicio, regioes } from './mapa.js';
 import { deslocar } from './movimento.js';
+import { duracaoCombo, impactos, tempoCombo } from './protagonista.js';
 
 export const vidaMaxima = 100;
 
@@ -20,17 +21,26 @@ export function ferir(jogo, dano) {
 export function atacar(jogo) {
   if (jogo.espera > 0 || jogo.retorno > 0) return;
   const espada = jogo.poderes.includes('corte');
-  const alcance = espada ? 3.25 : 2.4;
-  jogo.golpe = 0.28;
-  jogo.espera = espada ? 0.39 : 0.48;
-  // Assistência de mira para toque e teclado. O golpe acompanha o alvo próximo.
-  const alvos = jogo.inimigos.filter(e => e.vida && distancia(jogo, e) <= alcance);
+  jogo.golpe = espada ? duracaoCombo : 0.28;
+  jogo.espera = espada ? duracaoCombo : 0.48;
+  // Assistência de mira para toque e teclado. A direção se fixa no alvo mais próximo ao iniciar o golpe.
+  const alvos = aoAlcance(jogo, espada);
   alvos.sort((a, b) => distancia(jogo, a) - distancia(jogo, b));
   if (!alvos.length) return;
   const alvo = alvos[0];
-  const d = distancia(jogo, alvo) || 1;
-  jogo.frente = { x: (alvo.x - jogo.x) / d, z: (alvo.z - jogo.z) / d };
+  const d = distancia(jogo, alvo);
+  if (d) jogo.frente = { x: (alvo.x - jogo.x) / d, z: (alvo.z - jogo.z) / d };
+  if (!espada) atingir(jogo, alvos, false);
+}
+
+function aoAlcance(jogo, espada) {
+  const alcance = espada ? 3.25 : 2.4;
+  return jogo.inimigos.filter(e => e.vida && distancia(jogo, e) <= alcance);
+}
+
+function atingir(jogo, alvos, espada) {
   for (const e of alvos) {
+    if (espada && (e.x - jogo.x) * jogo.frente.x + (e.z - jogo.z) * jogo.frente.z < 0) continue;
     e.vida = Math.max(0, e.vida - (espada ? 36 : 20));
     e.preparo = 0;
     e.impacto = 0.25;
@@ -48,7 +58,16 @@ export function combater(jogo, dt) {
     }
     return;
   }
+  const anterior = jogo.golpe;
   for (const chave of ['golpe', 'espera', 'invulneravel']) jogo[chave] = Math.max(0, jogo[chave] - dt);
+  if (anterior > 0 && jogo.poderes.includes('corte')) {
+    // Verificar a travessia do instante do corte também em quadros lentos.
+    for (const ms of impactos) {
+      if (tempoCombo(anterior) < ms && tempoCombo(jogo.golpe) >= ms) {
+        atingir(jogo, aoAlcance(jogo, true), true);
+      }
+    }
+  }
   for (const e of jogo.inimigos) {
     if (!e.vida) continue;
     e.andando = false;

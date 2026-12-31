@@ -19,3 +19,5 @@ Renan forneceu `conceito-hub.webp` para orientar a distribuição dos caminhos e
 ## Código
 
 - [Three.js r180](https://github.com/mrdoob/three.js/tree/r180), incluindo HDRLoader. Biblioteca de renderização distribuída em `js/vendor/` com a [licença MIT](js/vendor/three.LICENSE.txt).
+
+As quatro folhas ativas do protagonista em `assets/sprites/protagonista/` foram criadas para o projeto com o modelo de imagem da sessão Codex e o [Agent Sprite Forge](https://github.com/0x0funky/agent-sprite-forge). Os relatórios de [caminhada desarmada](https://github.com/renbatista/jogo-orixas-web/blob/c724c8d/testes/sprite-forge/RELATORIO.md) e [posturas com espada](https://github.com/renbatista/jogo-orixas-web/blob/460b041/testes/sprite-forge-espada/RELATORIO.md) registram as referências e os ajustes.

@@ -1,10 +1,9 @@
 import * as T from 'three';
 import { inclinacaoCamera } from './camera.js';
 import { distancia, sobrePonte } from './mapa.js';
+import { folhas, impactos, pose, tempoCombo } from './protagonista.js';
 
-const baseProtagonista = './assets/sprites/protagonista/';
-const alturaProtagonista = 2.20;
-const alturaCorpoPx = 122;
+const escala = 2.20 / 62; // altura do corpo, sem a margem transparente
 
 async function textura(caminho) {
   const mapa = await new T.TextureLoader().loadAsync(caminho);
@@ -16,23 +15,13 @@ async function textura(caminho) {
 }
 
 async function carregarProtagonista() {
-  const resposta = await fetch(baseProtagonista + 'manifest.json');
-  if (!resposta.ok) throw new Error('Falha ao ler manifest.json do protagonista');
-  const manifest = await resposta.json();
-  const estados = ['parado', 'andando', 'golpe', 'recebendo-dano'];
-  const direcoes = ['south', 'east', 'north', 'west'];
-  const folhas = {};
-  await Promise.all(estados.map(async estado => {
-    folhas[estado] = {};
-    await Promise.all(direcoes.map(async dir => {
-      const info = manifest.animacoes[estado][dir];
-      const map = await textura(baseProtagonista + info.arquivo);
-      map.repeat.set(1 / info.quadros, 1);
-      const escala = alturaProtagonista * (info.celula[0] / alturaCorpoPx);
-      folhas[estado][dir] = { map, quadros: info.quadros, escala };
-    }));
+  const mapas = {};
+  await Promise.all(Object.entries(folhas).map(async ([nome, [arquivo, colunas, linhas]]) => {
+    const mapa = await textura('./assets/sprites/protagonista/' + arquivo);
+    mapa.repeat.set(1 / colunas, 1 / linhas);
+    mapas[nome] = mapa;
   }));
-  return folhas;
+  return mapas;
 }
 
 function personagem(cena, mapa, largura, altura, sombra, centroY = 0) {
@@ -60,30 +49,12 @@ function efeito(geometria, cor, opacidade = 1) {
   return efeito;
 }
 
-function espada() {
-  const grupo = new T.Group();
-  // Lâmina, guarda e cabo. A empunhadura é a origem do movimento.
-  for (const [y, l, h, cor] of [[0.52, 0.12, 0.9, 0xe3f3ff], [0.1, 0.39, 0.085, 0xffbf58], [-0.04, 0.09, 0.24, 0x8a5025]]) {
-    const parte = efeito(new T.PlaneGeometry(l, h), cor);
-    parte.position.y = y;
-    parte.renderOrder = 8;
-    grupo.add(parte);
-  }
-  return grupo;
-}
-
-function direcaoCardinal(frente) {
-  if (Math.abs(frente.x) > Math.abs(frente.z)) return frente.x >= 0 ? 'east' : 'west';
-  return frente.z >= 0 ? 'south' : 'north';
-}
-
 export async function personagens(cena, sombra) {
-  const [folhas, ferro] = await Promise.all([
+  const [mapas, ferro] = await Promise.all([
     carregarProtagonista(),
     textura('./assets/sprites/ferrugem.png'),
   ]);
-  const inicial = folhas.parado.south;
-  const { grupo, sprite, pe } = personagem(cena, inicial.map, inicial.escala, inicial.escala, sombra, 0.15);
+  const { grupo, sprite, pe } = personagem(cena, mapas.desarmado, 40 * escala, 69 * escala, sombra, 5 / 69);
   pe.geometry.dispose();
   pe.geometry = new T.PlaneGeometry(1.65, 1.05);
   // Sombra alongada do sol baixo (-46, 23, -34) estendida em +x, +z.
@@ -96,11 +67,9 @@ export async function personagens(cena, sombra) {
   grupo.add(sombraLonga);
 
   sprite.renderOrder = 7;
-  const arma = espada();
-  arma.visible = false;
   const golpe = efeito(new T.RingGeometry(0.89, 1, 36, 1, -1.2, 2.4), 0xffda91);
   golpe.rotation.x = -Math.PI / 2;
-  grupo.add(arma, golpe);
+  grupo.add(golpe);
   let passo = 0;
 
   function constructo() {
@@ -120,43 +89,11 @@ export async function personagens(cena, sombra) {
   return (jogo, t, caminhada) => {
     const { x, z, frente } = jogo;
     grupo.position.set(x, sobrePonte(x, z) ? 0.06 : 0.025, z);
-    const dir = direcaoCardinal(frente);
-    const esquerda = dir === 'west';
-    let estado = 'parado';
-    let quadro = 0;
-
-    if (jogo.retorno > 0) {
-      estado = 'recebendo-dano';
-      quadro = folhas[estado][dir].quadros - 1;
-      passo = 0;
-    } else if (jogo.invulneravel > 0.37 && jogo.vida < 100) {
-      estado = 'recebendo-dano';
-      const total = folhas[estado][dir].quadros;
-      const progresso = Math.min(0.999, Math.max(0, (0.82 - jogo.invulneravel) / 0.45));
-      quadro = Math.floor(progresso * total);
-      passo = 0;
-    } else if (jogo.golpe > 0) {
-      estado = 'golpe';
-      const total = folhas[estado][dir].quadros;
-      const progresso = Math.min(0.999, Math.max(0, 1 - jogo.golpe / 0.28));
-      quadro = Math.floor(progresso * total);
-      passo = 0;
-    } else if (caminhada > 0.0005) {
-      estado = 'andando';
-      passo += caminhada * 2.15;
-      quadro = Math.floor(passo) % folhas[estado][dir].quadros;
-    } else {
-      passo = 0;
-      quadro = Math.floor(t * 5) % folhas.parado[dir].quadros;
-    }
-
-    const anim = folhas[estado][dir];
-    if (sprite.material.map !== anim.map) {
-      sprite.material.map = anim.map;
-      sprite.material.needsUpdate = true;
-    }
-    sprite.scale.set(anim.escala, anim.escala, 1);
-    anim.map.offset.set(quadro / anim.quadros, 0);
+    passo = caminhada > 0.0005 && !jogo.golpe && !jogo.retorno ? passo + caminhada * 10 / 5.4 : 0;
+    const { folha, quadro, linha } = pose(jogo, t, passo);
+    const mapa = mapas[folha];
+    sprite.material.map = mapa;
+    mapa.offset.set(quadro * mapa.repeat.x, 1 - (linha + 1) * mapa.repeat.y);
 
     if (jogo.retorno > 0) {
       sprite.material.color.set(0xb89c9c);
@@ -169,15 +106,18 @@ export async function personagens(cena, sombra) {
       sprite.material.rotation = 0;
     }
 
-    // Sem arma no início; só exibe a espada de Ogum após forjar o corte.
-    arma.visible = jogo.poderes.includes('corte');
-    const ladoArma = esquerda ? -1 : 1;
-    arma.position.set(ladoArma * (jogo.golpe ? 0.88 : 0.62), jogo.golpe ? 1.55 : 1.18, 0);
-    arma.rotation.z = -ladoArma * (jogo.golpe ? 2.4 - jogo.golpe * 8 : 0.38);
-    golpe.visible = jogo.golpe > 0;
+    // O arco no chão marca o impacto. A lâmina já faz parte do personagem.
+    const espada = folha === 'combo';
+    let pulso = jogo.golpe;
+    if (espada) {
+      const ms = tempoCombo(jogo.golpe);
+      const inicio = impactos.findLast(instante => instante <= ms);
+      pulso = inicio === undefined ? 0 : Math.max(0, 0.28 - (ms - inicio) / 1000);
+    }
+    golpe.visible = !jogo.retorno && pulso > 0;
     golpe.rotation.z = Math.atan2(-frente.z, frente.x);
-    golpe.scale.setScalar((arma.visible ? 3.25 : 2.4) * (1 - jogo.golpe * 1.9));
-    golpe.material.opacity = jogo.golpe * 3.5;
+    golpe.scale.setScalar((espada ? 3.25 : 2.4) * (1 - pulso * 1.9));
+    golpe.material.opacity = pulso * 3.5;
 
     for (const v of inimigos.values()) v.grupo.visible = false;
     for (const e of jogo.inimigos) {

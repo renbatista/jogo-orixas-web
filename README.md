@@ -13,6 +13,7 @@ Na raiz do repositório, com Python 3, execute `python3 -m http.server 3000 --bi
 - Avance na introdução com Enter, clique ou toque. Caminhe com WASD, setas ou o joystick virtual. No celular, a orientação horizontal mostra mais do mapa. O modo leve reduz vegetação, resolução e sombras.
 - Use Espaço, J ou **Atacar** perto de um constructo. O golpe mira o mais próximo. O círculo alaranjado antecipa o ataque inimigo. Saia da área ou interrompa o golpe com um empurrão.
 - Siga pelo caminho acima das casas. A cancela bloqueia a estrada ao norte. Pegue o ramal à esquerda antes da cancela e use Espaço, J ou **Forjar** na varanda. A espada de Ogum concede o corte e libera a passagem. Atravesse a cancela para restaurar a conexão.
+- Depois da forja, um toque em **Atacar**, Espaço ou J executa os três cortes em sequência. O personagem mira no início e mantém a direção até voltar à guarda baixa. Você pode se mover durante o combo. Cada corte só atinge constructos à frente e ao alcance da espada.
 - Nesta base jogável, derrotar o constructo de cada outra região restaura a conexão local. Cair em combate leva de volta à encruzilhada com vida cheia e o progresso conquistado.
 
 ## Save local
@@ -25,7 +26,7 @@ Para conferir o prólogo sem perder uma partida salva, abra o jogo em janela pri
 
 ## Testes
 
-Com Node.js 22 ou superior, rode `npm test` ou `node --test tests/*.test.js`. A suíte cobre movimento, continuidade das rotas, bloqueio por poder, forja, perseguição, dano, morte, restauração de conexões e leitura e gravação do save.
+Com Node.js 22 ou superior, rode `npm test` ou `node --test tests/*.test.js`. A suíte cobre movimento, continuidade das rotas, bloqueio por poder, forja, animações em oito direções, impactos do combo, perseguição, dano, morte, restauração de conexões e leitura e gravação do save.
 
 ## Atualizar materiais do Poly Haven
 

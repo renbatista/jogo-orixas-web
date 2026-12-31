@@ -14,3 +14,7 @@
 - O protagonista adulto usa roupa branca e fio de contas. Começa desarmado. A espada de Ogum é forjada para ele na Estrada de Ogum. O corte permite passar pela cancela de ferrugem.
 - A corrupção fecha os caminhos. Os constructos de ferrugem são adversários. As entidades ajudam e provam o protagonista. Um chefe representa a manifestação da corrupção.
 - 30/12/2026: Poly Haven (CC0 — `forest_ground_04`, `stony_dirt_path`, `rustic_stone_wall_02`, `rusty_metal_02`, `dark_wooden_planks`, `bark_brown_01` em WebP 1k e HDRI `sunset_forest`) é o conjunto definitivo de materiais do mundo 3D. A alternância A/B e as 12 texturas geradas substituídas (`mata`, `terra`, `pedra`, `ferro`, `madeira`, `casca` e seus mapas `-n`) foram removidas. `assets/texturas/folhas.webp` permanece enquanto não há textura Poly Haven de folhagem no repositório.
+
+## Protagonista com a espada de Ogum
+
+Renan aprovou os dois conjuntos de sprites do Agent Sprite Forge. O protagonista caminha em oito direções. Ao obter o corte, o corpo inteiro muda para a postura com espada. A guarda baixa tem respiração e o combo em quatro direções encadeia um corte horizontal, um diagonal de volta e um vertical com as duas mãos. A espada faz parte de cada pose.
