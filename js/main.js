@@ -77,16 +77,22 @@ async function iniciar() {
     anterior = performance.now();
     gravar();
   });
-  function desenhar(t, passo) {
-    seguir(jogo);
-    if (atualizar(t, jogo, passo)) render.shadowMap.needsUpdate = true;
+  let tremor = 0;
+  function desenhar(t, passo, dt = 0) {
+    const { mudou, tremor: novoTremor } = atualizar(t, jogo, passo, dt);
+    if (mudou) render.shadowMap.needsUpdate = true;
+    tremor = Math.max(tremor, novoTremor);
+    const sx = tremor ? (Math.random() - 0.5) * tremor : 0;
+    const sy = tremor ? (Math.random() - 0.5) * tremor * 0.7 : 0;
+    seguir(jogo, sx, sy);
+    tremor = Math.max(0, tremor - dt * 1.4);
     render.render(cena, camera);
   }
   redimensionar();
-  desenhar(0, 0);
+  desenhar(0, 0, 0);
   window.addEventListener('resize', () => {
     redimensionar();
-    if (!ativo) desenhar(0, 0);
+    if (!ativo) desenhar(0, 0, 0);
   });
   const consumirAcao = prepararInterface(!salvo, () => {
     ativo = true;
@@ -109,7 +115,7 @@ async function iniciar() {
     }
     andava = passo > 0;
     atualizarInterface(jogo);
-    desenhar(agora / 1000, passo);
+    desenhar(agora / 1000, passo, dt);
   });
 }
 
