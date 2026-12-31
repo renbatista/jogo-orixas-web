@@ -1,10 +1,11 @@
-import { cancela, distancia, praca, inicio, regioes, regiaoEm } from './mapa.js';
+import { cancela, distancia, distanciaBorda, forja, inicio, loja, lotes, praca, regioes, regiaoEm } from './mapa.js';
 import { mover } from './movimento.js';
 import { atacar, combater, criarConstructos, vidaMaxima } from './combate.js';
 
 export function iniciarJornada(salvo) {
   const estado = salvo ?? { ...inicio, poderes: [], conexoes: [], vida: vidaMaxima };
   return {
+    nivelEspada: 1, desbloqueios: [],
     ...estado,
     inimigos: criarConstructos(estado.conexoes),
     frente: { x: 0, z: -1 },
@@ -31,6 +32,16 @@ export function podePegarEspada(jogo) {
   return !jogo.retorno && !jogo.poderes.includes('corte') && distancia(jogo, praca) <= 2.45;
 }
 
+// O HUD e a ação usam o mesmo alcance. As bancadas atendem pelo lado da frente.
+export function interacao(jogo) {
+  if (jogo.retorno || jogo.ato) return null;
+  if (podePegarEspada(jogo)) return 'Pegar espada';
+  if (jogo.z >= forja.z && distanciaBorda(jogo, forja) <= 1.25) return 'Ver forja';
+  if (jogo.z >= loja.z && distanciaBorda(jogo, loja) <= 1.25) return 'Loja';
+  if (lotes.some(l => distanciaBorda(jogo, l) <= 1.1)) return 'Terreno';
+  return null;
+}
+
 function avisar(jogo, texto) {
   jogo.mensagem = texto;
   jogo.tempoMensagem = 3;
@@ -46,13 +57,24 @@ function restaurar(jogo, regiao) {
 export function atualizarJogo(jogo, direcao, acao, dt) {
   jogo.tempoMensagem = Math.max(0, jogo.tempoMensagem - dt);
   if (acao) {
-    if (podePegarEspada(jogo)) {
-      jogo.golpe = jogo.espera = jogo.ato = jogo.tempoAto = 0;
-      jogo.filaCombo = false;
-      jogo.poderes.push('corte');
-      avisar(jogo, 'Espada de Ogum adquirida · Corte');
-    } else {
-      atacar(jogo);
+    switch (interacao(jogo)) {
+      case 'Pegar espada':
+        jogo.golpe = jogo.espera = 0;
+        jogo.poderes.push('corte');
+        avisar(jogo, 'Espada de Ogum adquirida · Corte');
+        break;
+      case 'Ver forja':
+        return 'forja';
+      case 'Loja':
+        avisar(jogo, jogo.conexoes.includes('ogum')
+          ? 'Loja aberta — o estoque chega em breve'
+          : 'Loja fechada — restaure a primeira conexão');
+        break;
+      case 'Terreno':
+        avisar(jogo, 'Terreno vazio — um lugar novo vai nascer aqui');
+        break;
+      default:
+        atacar(jogo);
     }
   }
   combater(jogo, dt, direcao);
@@ -79,8 +101,9 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
 
 export function orientacao(jogo, toque) {
   if (jogo.retorno) return 'Você caiu. Voltando à encruzilhada…';
-  if (podePegarEspada(jogo)) return toque ? 'Toque em Pegar espada' : 'Espaço ou J · Pegar espada';
   if (jogo.tempoMensagem > 0) return jogo.mensagem;
+  const local = interacao(jogo);
+  if (local) return toque ? 'Toque em ' + local : 'Espaço ou J · ' + local;
   if (!jogo.caminhou) return toque ? 'Arraste o controle para caminhar' : 'Use WASD ou as setas para caminhar';
   if (!jogo.poderes.includes('corte') && distancia(jogo, cancela) < 2.2) {
     return 'Ferrugem bloqueia a passagem · Falta o corte';

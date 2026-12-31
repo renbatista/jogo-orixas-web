@@ -45,6 +45,7 @@ async function iniciar() {
   let reiniciando = false;
   let anterior = performance.now(), proximoSave = 0, andava = false;
   const confirmar = document.querySelector('#confirmar-novo');
+  const painelForja = document.querySelector('#painel-forja');
   const erroSave = document.querySelector('#erro-save');
   document.querySelector('#novo-jogo').onclick = () => {
     ativo = false;
@@ -53,7 +54,7 @@ async function iniciar() {
   };
   // Só Cancelar e Esc fecham o diálogo. Ao reiniciar, o jogo continua
   // inativo até a recarga, inclusive em visibilitychange e pagehide.
-  confirmar.onclose = () => {
+  confirmar.onclose = painelForja.onclose = () => {
     anterior = performance.now();
     ativo = true;
   };
@@ -106,7 +107,15 @@ async function iniciar() {
     anterior = agora;
     const antes = { x: jogo.x, z: jogo.z };
     const vida = jogo.vida, poderes = jogo.poderes.length, conexoes = jogo.conexoes.length;
-    atualizarJogo(jogo, direcao(), consumirAcao(), dt);
+    if (atualizarJogo(jogo, direcao(), consumirAcao(), dt) === 'forja') {
+      gravar();
+      ativo = false;
+      document.querySelector('#nivel-espada').textContent = jogo.poderes.includes('corte')
+        ? 'Espada de Ogum · Nível ' + jogo.nivelEspada
+        : 'Pegue a espada de Ogum no centro da praça.';
+      painelForja.showModal();
+      return;
+    }
     const passo = distancia(antes, jogo);
     if (vida !== jogo.vida || poderes !== jogo.poderes.length || conexoes !== jogo.conexoes.length
         || (andava && !passo) || (passo && agora > proximoSave)) {

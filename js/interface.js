@@ -1,5 +1,5 @@
 import { cancela, distancia, praca, regioes, regiaoEm } from './mapa.js';
-import { orientacao, podePegarEspada } from './jornada.js';
+import { interacao, orientacao } from './jornada.js';
 
 const obter = id => document.getElementById(id);
 const toque = matchMedia('(any-pointer: coarse)').matches;
@@ -46,7 +46,7 @@ export function prepararInterface(novo, aoComecar) {
     pendente = true;
   };
   window.addEventListener('keydown', e => {
-    if (obter('confirmar-novo').open || (e.code === 'Space' && e.target === obter('novo-jogo'))) return;
+    if (obter('painel-forja').open || obter('confirmar-novo').open || (e.code === 'Space' && e.target === obter('novo-jogo'))) return;
     if (obter('jogo').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Space' || e.code === 'KeyJ') {
       e.preventDefault();
@@ -85,7 +85,7 @@ export function atualizarInterface(jogo) {
   const nome = jogo.x > 5.6 && jogo.x < 12.9 && jogo.z < 0.4 && jogo.z > -9
     ? 'Terreiro' : regiaoEm(jogo)?.nome ?? 'Encruzilhada';
   escrever('lugar', nome);
-  const acao = podePegarEspada(jogo) ? 'Pegar espada' : 'Atacar';
+  const acao = interacao(jogo) ?? 'Atacar';
   escrever('acao', acao);
   const rotuloEspada = jogo.ato ? `Ato ${jogo.ato} · Espada de Ogum` : 'Espada de Ogum';
   escrever('golpe', acao !== 'Atacar' ? acao : jogo.poderes.includes('corte') ? rotuloEspada : 'Empurrão');
@@ -94,6 +94,7 @@ export function atualizarInterface(jogo) {
   escrever('progresso', 'Conexões ' + jogo.conexoes.length + ' / ' + regioes.length);
   indicarObjetivo(jogo);
   escrever('aviso', orientacao(jogo, toque));
+  obter('aviso').classList.toggle('tutorial', !jogo.caminhou && !jogo.tempoMensagem);
   document.body.classList.toggle('ferido', jogo.invulneravel > 0.53 && jogo.vida < 100);
   document.body.classList.toggle('retorno', jogo.retorno > 0);
 }

@@ -14,11 +14,12 @@ Na raiz do repositório, com Python 3, execute `python3 -m http.server 3000 --bi
 - Use Espaço, J ou **Atacar** perto de um constructo. O golpe mira o mais próximo. O círculo alaranjado antecipa o ataque inimigo. Saia da área ou interrompa o golpe com um empurrão.
 - Aproxime-se do pedestal no centro da praça. Use Espaço, J ou **Pegar espada** para receber a espada de Ogum e o corte. Siga pelos trilhos a noroeste. Atravesse a cancela para restaurar a conexão.
 - Depois de pegar a espada, use **Atacar**, Espaço ou J em sequência para encadear os três golpes.
+- A forja acesa fica a oeste da praça. Consulte nela o nível da espada. A forja apagada no fim do ramal é um marco da estrada. A loja a leste abre quando você restaura a conexão com Ogum. Aprimoramentos e estoque ainda não estão disponíveis. Os dois terrenos ao sul estão reservados para novos lugares.
 - Nesta base jogável, derrotar o constructo de cada outra região restaura a conexão local. Cair em combate leva de volta à encruzilhada com vida cheia e o progresso conquistado.
 
 ## Save local
 
-A chave `jogo-orixas-save` guarda a posição, a vida, os poderes e as conexões. O jogo grava durante o deslocamento, ao parar, ao mudar o progresso e ao sair da página. O save da cena antiga só continha coordenadas de outro mapa. Na primeira visita ao hub, a introdução abre e o novo formato passa a valer ao iniciar a jornada. Se o armazenamento estiver bloqueado, a partida dura até sair da página.
+A chave `jogo-orixas-save` guarda a posição, a vida, os poderes, as conexões, o nível da espada e a lista de desbloqueios. Ao carregar uma partida da versão 2, o jogo preserva o progresso e os locais válidos, inicia a espada no nível 1 e grava a versão 3 com a lista de desbloqueios vazia. Se a posição estiver bloqueada, a partida recomeça ao sul da praça. O jogo grava durante o deslocamento, ao parar, ao mudar o progresso e ao sair da página. O save da cena antiga só continha coordenadas de outro mapa. Na primeira visita ao hub, a introdução abre e o novo formato passa a valer ao iniciar a jornada. Se o armazenamento estiver bloqueado, a partida dura até sair da página.
 
 **Novo jogo** fica abaixo do botão de tela cheia. A confirmação pausa a partida. Use **Cancelar** ou Esc para voltar sem apagar o save. **Apagar e recomeçar** remove o progresso local e recarrega o prólogo sem poderes nem conexões.
 
