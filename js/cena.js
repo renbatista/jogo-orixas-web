@@ -131,15 +131,15 @@ export async function criarCena(leve) {
   mata(g, leve);
   g.montar();
   const vento = poeira(cena, g.sorte, leve);
-  function atualizar(t, jogo, caminhada) {
+  function atualizar(t, jogo, caminhada, dt = 0.016) {
     const fechada = bloqueado(cancela, jogo.poderes);
     const mudou = grade.visible !== fechada;
     grade.visible = fechada;
     animarEstruturas(t, jogo);
-    atores(jogo, t, caminhada);
+    const tremor = atores(jogo, t, caminhada, dt) ?? 0;
     corrente(t);
     vento(t, fechada);
-    return mudou;
+    return { mudou, tremor };
   }
   return { cena, atualizar };
 }

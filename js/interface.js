@@ -35,7 +35,16 @@ export function prepararInterface(novo, aoComecar) {
   } else comecar();
 
   let pendente = false;
-  obter('acao').onclick = () => { pendente = true; };
+  const botaoAcao = obter('acao');
+  botaoAcao.addEventListener('pointerdown', e => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    pendente = true;
+  });
+  botaoAcao.onclick = e => {
+    if (e.detail !== 0) return;
+    pendente = true;
+  };
   window.addEventListener('keydown', e => {
     if (obter('confirmar-novo').open || (e.code === 'Space' && e.target === obter('novo-jogo'))) return;
     if (obter('jogo').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -79,7 +88,8 @@ export function atualizarInterface(jogo) {
   escrever('lugar', nome);
   const acao = podeForjar(jogo) ? 'Forjar' : 'Atacar';
   escrever('acao', acao);
-  escrever('golpe', acao === 'Forjar' ? acao : jogo.poderes.includes('corte') ? 'Espada de Ogum' : 'Empurrão');
+  const rotuloEspada = jogo.ato ? `Ato ${jogo.ato} · Espada de Ogum` : 'Espada de Ogum';
+  escrever('golpe', acao === 'Forjar' ? acao : jogo.poderes.includes('corte') ? rotuloEspada : 'Empurrão');
   if (obter('vida').value !== jogo.vida) obter('vida').value = jogo.vida;
   escrever('numero', jogo.vida + ' / 100');
   escrever('progresso', 'Conexões ' + jogo.conexoes.length + ' / ' + regioes.length);

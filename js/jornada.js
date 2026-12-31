@@ -5,9 +5,25 @@ import { atacar, combater, criarConstructos, vidaMaxima } from './combate.js';
 export function iniciarJornada(salvo) {
   const estado = salvo ?? { ...inicio, poderes: [], conexoes: [], vida: vidaMaxima };
   return {
-    ...estado, inimigos: criarConstructos(estado.conexoes),
-    frente: { x: 0, z: 1 }, espera: 0, golpe: 0, invulneravel: 0, retorno: 0,
-    mensagem: '', tempoMensagem: 0, caminhou: !!salvo,
+    ...estado,
+    inimigos: criarConstructos(estado.conexoes),
+    frente: { x: 0, z: 1 },
+    espera: 0,
+    golpe: 0,
+    ato: 0,
+    tempoAto: 0,
+    impactoAplicado: false,
+    filaCombo: false,
+    hitstop: 0,
+    invulneravel: 0,
+    danoVisual: 0,
+    retorno: 0,
+    ultimoArco: { ato: 0, tempo: 99, dir: { x: 0, z: 1 } },
+    arcoAnteriorX: { ativo: false, tempo: 99, dir: { x: 0, z: 1 } },
+    eventos: [],
+    mensagem: '',
+    tempoMensagem: 0,
+    caminhou: !!salvo,
   };
 }
 
@@ -29,23 +45,29 @@ function restaurar(jogo, regiao) {
 
 export function atualizarJogo(jogo, direcao, acao, dt) {
   jogo.tempoMensagem = Math.max(0, jogo.tempoMensagem - dt);
-  combater(jogo, dt);
-  if (jogo.retorno) return;
-  const destino = mover(jogo, direcao, dt, jogo.poderes);
-  if (distancia(destino, jogo) > 0) {
-    if (!jogo.golpe) jogo.frente = direcao;
-    if (distancia(destino, inicio) > 1.5) jogo.caminhou = true;
-    Object.assign(jogo, destino);
-  }
   if (acao) {
     if (podeForjar(jogo)) {
-      jogo.golpe = jogo.espera = 0;
+      jogo.golpe = jogo.espera = jogo.ato = jogo.tempoAto = 0;
+      jogo.filaCombo = false;
       jogo.poderes.push('corte');
       avisar(jogo, 'Espada de Ogum forjada · Corte adquirido');
+      acao = false;
     } else {
       atacar(jogo);
     }
   }
+  combater(jogo, dt, direcao);
+  if (jogo.retorno || jogo.hitstop > 0) return;
+
+  if (!jogo.ato) {
+    const destino = mover(jogo, direcao, dt, jogo.poderes);
+    if (distancia(destino, jogo) > 0) {
+      if (!jogo.golpe) jogo.frente = direcao;
+      if (distancia(destino, inicio) > 1.5) jogo.caminhou = true;
+      Object.assign(jogo, destino);
+    }
+  }
+
   for (const inimigo of jogo.inimigos) {
     if (!inimigo.vida && inimigo.id !== 'ogum' && !jogo.conexoes.includes(inimigo.id)) {
       restaurar(jogo, regioes.find(r => r.id === inimigo.id));

@@ -1,0 +1,286 @@
+{
+  "celula": [
+    160,
+    160
+  ],
+  "ancora": [
+    80,
+    146
+  ],
+  "alturaCorpoPx": 92,
+  "direcoes8": [
+    "south",
+    "southeast",
+    "east",
+    "northeast",
+    "north",
+    "northwest",
+    "west",
+    "southwest"
+  ],
+  "espelhos": {
+    "west": "east",
+    "northwest": "northeast",
+    "southwest": "southeast"
+  },
+  "combo": {
+    "quadros": 12,
+    "timingMs": [
+      155,
+      65,
+      90,
+      210,
+      150,
+      65,
+      90,
+      215,
+      185,
+      70,
+      105,
+      270
+    ],
+    "impactos": [
+      1,
+      5,
+      9
+    ],
+    "atos": [
+      {
+        "ato": 1,
+        "nome": "Corte cruzado",
+        "quadros": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "impactoLocal": 1
+      },
+      {
+        "ato": 2,
+        "nome": "Corte em X",
+        "quadros": [
+          4,
+          5,
+          6,
+          7
+        ],
+        "impactoLocal": 1
+      },
+      {
+        "ato": 3,
+        "nome": "Corte central",
+        "quadros": [
+          8,
+          9,
+          10,
+          11
+        ],
+        "impactoLocal": 1
+      }
+    ]
+  },
+  "folhas": {
+    "desarmadoParado": {
+      "arquivo": "protagonista-sem-arma-parado-4dir.png",
+      "colunas": 4,
+      "linhas": 1,
+      "celula": [
+        160,
+        160
+      ],
+      "ancora": [
+        80,
+        146
+      ],
+      "colunasDirecoes": [
+        "south",
+        "east",
+        "north",
+        "west"
+      ]
+    },
+    "desarmadoAndando": {
+      "arquivo": "protagonista-sem-arma-andando-3dir.png",
+      "colunas": 6,
+      "linhas": 3,
+      "celula": [
+        160,
+        160
+      ],
+      "ancora": [
+        80,
+        146
+      ],
+      "direcoes": [
+        "south",
+        "east",
+        "north"
+      ],
+      "espelhos": {
+        "west": "east"
+      }
+    },
+    "guarda": {
+      "arquivo": "protagonista-espada-guarda-4dir.png",
+      "colunas": 4,
+      "linhas": 4,
+      "celula": [
+        160,
+        160
+      ],
+      "ancora": [
+        80,
+        146
+      ],
+      "direcoes": [
+        "south",
+        "east",
+        "north",
+        "west"
+      ]
+    },
+    "andando": {
+      "arquivo": "protagonista-espada-andando-5dir.png",
+      "colunas": 6,
+      "linhas": 5,
+      "celula": [
+        160,
+        160
+      ],
+      "ancora": [
+        80,
+        146
+      ],
+      "direcoes": [
+        "south",
+        "southeast",
+        "east",
+        "northeast",
+        "north"
+      ],
+      "espelhos": {
+        "west": "east",
+        "northwest": "northeast",
+        "southwest": "southeast"
+      }
+    },
+    "combo": {
+      "arquivo": "protagonista-espada-combo-5dir.png",
+      "colunas": 12,
+      "linhas": 5,
+      "celula": [
+        160,
+        160
+      ],
+      "ancora": [
+        80,
+        146
+      ],
+      "direcoes": [
+        "south",
+        "southeast",
+        "east",
+        "northeast",
+        "north"
+      ],
+      "espelhos": {
+        "west": "east",
+        "northwest": "northeast",
+        "southwest": "southeast"
+      }
+    },
+    "dano": {
+      "arquivo": "protagonista-dano-4dir.png",
+      "colunas": 4,
+      "linhas": 1,
+      "celula": [
+        160,
+        160
+      ],
+      "ancora": [
+        80,
+        146
+      ],
+      "colunasDirecoes": [
+        "south",
+        "east",
+        "north",
+        "west"
+      ]
+    },
+    "quedaMorte": {
+      "arquivo": "protagonista-queda-morte.png",
+      "colunas": 6,
+      "linhas": 1,
+      "celula": [
+        160,
+        160
+      ],
+      "ancora": [
+        80,
+        146
+      ],
+      "orientacaoBase": "east",
+      "espelhoEsquerda": true
+    },
+    "arcos": {
+      "arquivo": "arco-corte-ogum.png",
+      "colunas": 3,
+      "linhas": 4,
+      "celula": [
+        160,
+        160
+      ],
+      "ancora": [
+        80,
+        146
+      ],
+      "direcoes": [
+        "south",
+        "east",
+        "north",
+        "west"
+      ]
+    }
+  },
+  "constructo": {
+    "celula": [
+      192,
+      192
+    ],
+    "ancora": [
+      96,
+      178
+    ],
+    "alturaCorpoPx": 128,
+    "orientacaoBase": "west",
+    "espelhoDireita": true,
+    "folhas": {
+      "andando": {
+        "arquivo": "constructo-andando.png",
+        "colunas": 6,
+        "linhas": 1
+      },
+      "ataqueMorte": {
+        "arquivo": "constructo-ataque-morte.png",
+        "colunas": 8,
+        "linhas": 1,
+        "ataque": [
+          0,
+          1,
+          2
+        ],
+        "dano": [
+          3,
+          4
+        ],
+        "morte": [
+          5,
+          6,
+          7
+        ]
+      }
+    }
+  }
+}

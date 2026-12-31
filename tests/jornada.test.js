@@ -14,18 +14,18 @@ test('começa desarmado, empurra com a mão e só recebe a espada na forja', () 
   j.x = e.x + 1;
   j.z = e.z;
   atacar(j);
-  assert.equal(e.vida, 40);
+  assert.equal(e.vida, 70);
   assert.ok(distancia(j, e) > 1);
   atacar(j);
-  assert.equal(e.vida, 40);
+  assert.equal(e.vida, 70);
   Object.assign(j, forja);
   atualizarJogo(j, parado, true, 0.5);
   assert.deepEqual(j.poderes, ['corte']);
   Object.assign(j, { x: e.x + 1, z: e.z });
   atacar(j);
-  assert.equal(e.vida, 40); // preparação antes do corte
-  combater(j, 0.14);
-  assert.equal(e.vida, 4);
+  assert.equal(e.vida, 70); // preparação antes do corte
+  combater(j, 0.16);
+  assert.equal(e.vida, 46);
   Object.assign(j, { x: -12, z: -14 });
   atualizarJogo(j, parado, false, 0.1);
   assert.deepEqual(j.conexoes, ['ogum']);

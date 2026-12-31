@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs';
 import { atacar, combater, ferir } from '../js/combate.js';
 import { iniciarJornada, atualizarJogo } from '../js/jornada.js';
 import { forja } from '../js/mapa.js';
-import { duracaoCombo, folhas, pose } from '../js/protagonista.js';
+import { ATOS, CELULA_PX, duracaoCombo, folhas, pose, resolver5Dir } from '../js/protagonista.js';
 
-test('as quatro folhas aprovadas têm células de 40 × 69 px', () => {
+test('as folhas definitivas do protagonista têm células de 160 × 160 px em RGBA', () => {
   for (const [arquivo, colunas, linhas] of Object.values(folhas)) {
-    const png = readFileSync(new URL('../assets/sprites/protagonista/' + arquivo, import.meta.url));
-    assert.equal(png.readUInt32BE(16), 40 * colunas);
-    assert.equal(png.readUInt32BE(20), 69 * linhas);
-    assert.equal(png[25], 6); // RGBA
+    const png = readFileSync(new URL('../assets/sprites/personagens/' + arquivo, import.meta.url));
+    assert.equal(png.readUInt32BE(16), CELULA_PX * colunas, arquivo);
+    assert.equal(png.readUInt32BE(20), CELULA_PX * linhas, arquivo);
+    assert.equal(png[25], 6, arquivo); // RGBA
   }
 });
 
@@ -20,16 +20,20 @@ test('caminha em oito direções e mantém a orientação ao parar, com e sem es
   const direcoes = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]];
   for (const armado of [false, true]) {
     if (armado) j.poderes.push('corte');
-    direcoes.forEach(([x, z], linha) => {
+    direcoes.forEach(([x, z]) => {
       j.frente = { x, z };
-      for (let quadro = 0; quadro < 8; quadro++) {
-        assert.deepEqual(pose(j, 0, quadro + 0.1), {
-          folha: armado ? 'caminhada' : 'desarmado', linha, quadro,
-        });
+      for (let quadro = 0; quadro < 6; quadro++) {
+        const p = pose(j, 0, quadro + 0.1);
+        assert.equal(p.folha, armado ? 'andando' : 'desarmadoAndando');
+        assert.equal(p.quadro, quadro);
+        if (armado) {
+          const esperado = resolver5Dir(j.frente);
+          assert.equal(p.linha, esperado.linha);
+          assert.equal(p.espelho, esperado.espelho);
+        }
       }
       const repouso = pose(j, 0, 0);
-      assert.equal(repouso.linha, linha);
-      assert.equal(repouso.folha, armado ? 'guarda' : 'desarmado');
+      assert.equal(repouso.folha, armado ? 'guarda' : 'desarmadoParado');
     });
   }
 });
@@ -40,26 +44,55 @@ test('forjar durante um empurrão inicia a guarda sem disparar cortes', () => {
   Object.assign(j, forja);
   atualizarJogo(j, { x: 0, z: 0 }, true, 0.05);
   assert.equal(j.golpe, 0);
+  assert.equal(j.ato, 0);
   assert.deepEqual([0, 0.6, 0.7, 1.2, 1.24].map(t => pose(j, t, 0).quadro), [0, 1, 2, 3, 0]);
   assert.equal(pose(j, 0, 0).folha, 'guarda');
 });
 
-test('combo usa 12 quadros por direção, sem mudar de folha ao receber dano', () => {
+test('combo usa 12 quadros nas 8 direções com espelho, sem mudar de folha ao receber dano', () => {
   const j = iniciarJornada();
   j.poderes.push('corte');
-  for (let linha = 0; linha < 4; linha++) {
-    j.frente = { x: Math.sin(linha * Math.PI / 2), z: Math.cos(linha * Math.PI / 2) };
-    atacar(j);
-    ferir(j, 10);
+  j.inimigos = []; // isola apenas a sequência visual nas 8 direções
+  const direcoes = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]];
+  for (const [x, z] of direcoes) {
+    j.frente = { x, z };
+    j.invulneravel = 0;
+    j.vida = 100;
+    const esperado = resolver5Dir(j.frente);
     const quadros = new Set();
-    while (j.golpe > 0) {
+
+    atacar(j); // Ato 1
+    ferir(j, 10);
+    for (let i = 0; i < 12; i++) {
       const p = pose(j, 0, 0.2);
       assert.equal(p.folha, 'combo');
-      assert.equal(p.linha, linha);
+      assert.equal(p.linha, esperado.linha);
+      assert.equal(p.espelho, esperado.espelho);
+      quadros.add(p.quadro);
+      if (i === 10) atacar(j); // encadeia Ato 2 após completar os 4 quadros do Ato 1
+      combater(j, 0.05);
+    }
+
+    for (let i = 0; i < 12; i++) {
+      const p = pose(j, 0, 0.2);
+      assert.equal(p.folha, 'combo');
+      assert.equal(p.linha, esperado.linha);
+      assert.equal(p.espelho, esperado.espelho);
+      quadros.add(p.quadro);
+      if (i === 10) atacar(j); // encadeia Ato 3 após completar os 4 quadros do Ato 2
+      combater(j, 0.05);
+    }
+
+    while (j.ato > 0) {
+      const p = pose(j, 0, 0.2);
+      assert.equal(p.folha, 'combo');
+      assert.equal(p.linha, esperado.linha);
+      assert.equal(p.espelho, esperado.espelho);
       quadros.add(p.quadro);
       combater(j, 0.04);
     }
-    assert.deepEqual([...quadros], Array.from({ length: 12 }, (_, i) => i));
+
+    assert.deepEqual([...quadros].sort((a, b) => a - b), Array.from({ length: 12 }, (_, i) => i));
   }
 });
 
@@ -69,19 +102,38 @@ function duelo() {
   const e = j.inimigos.find(e => e.id === 'campo');
   Object.assign(j, { x: e.x - 1.5, z: e.z });
   e.vida = 150; // alvo de teste que resiste à sequência inteira
+  e.vidaMax = 150;
   atacar(j);
   return { j, e };
 }
 
 test('um comando aplica um impacto por corte, sem duplicar ao insistir no botão', () => {
   const { j, e } = duelo();
-  for (const [tempo, vida] of [[0.1, 150], [0.1, 114], [0.29, 114], [0.07, 78], [0.48, 78], [0.1, 42]]) {
-    atacar(j);
-    combater(j, tempo);
-    assert.equal(e.vida, vida);
-  }
-  combater(j, 0.31);
-  assert.equal(e.vida, 42);
+  // Antes do impacto do Ato 1
+  combater(j, 0.10);
+  assert.equal(e.vida, 150);
+  // Insistir no botão bufferiza o Ato 2 sem duplicar impacto do Ato 1
+  atacar(j);
+  atacar(j);
+  combater(j, 0.08);
+  assert.equal(e.vida, 150 - ATOS[1].dano);
+
+  // Hitstop + transição para Ato 2
+  for (let i = 0; i < 6; i++) combater(j, 0.04);
+  assert.equal(j.ato, 2);
+  e.x = j.x + 1.8;
+  // Avança até impacto do Ato 2
+  for (let i = 0; i < 5; i++) combater(j, 0.04);
+  assert.equal(e.vida, 150 - ATOS[1].dano - ATOS[2].dano);
+
+  // Encadeia Ato 3
+  for (let i = 0; i < 4; i++) combater(j, 0.04);
+  atacar(j);
+  assert.equal(j.ato, 3);
+  e.x = j.x + 1.8;
+  for (let i = 0; i < 18; i++) combater(j, 0.04);
+  assert.equal(e.vida, 150 - ATOS[1].dano - ATOS[2].dano - ATOS[3].dano);
+  assert.equal(j.ato, 0);
   assert.equal(pose(j, 0, 0).folha, 'guarda');
 });
 
@@ -89,12 +141,23 @@ test('os cortes conferem alcance e frente no impacto e a morte cancela o combo',
   const { j, e } = duelo();
   j.x = e.x - 5;
   combater(j, 0.2);
-  j.x = e.x + 1;
-  combater(j, 0.4);
   assert.equal(e.vida, 150);
+
+  // Inicia Ato 2 com o inimigo atrás da direção do golpe
+  j.ato = 0;
+  j.frente = { x: 1, z: 0 };
+  j.x = e.x + 1.8;
+  atacar(j);
+  j.frente = { x: 1, z: 0 }; // força costas para o inimigo
+  combater(j, 0.2);
+  assert.equal(e.vida, 150);
+
+  // Morte cancela combo e entra em queda/morte
   j.x = e.x - 1;
+  atacar(j);
   ferir(j, 100);
-  assert.equal(pose(j, 0, 0).folha, 'guarda');
+  assert.equal(j.ato, 0);
+  assert.equal(pose(j, 0, 0).folha, 'quedaMorte');
   combater(j, duracaoCombo + 1);
   assert.equal(j.golpe, 0);
   assert.equal(e.vida, 150);
