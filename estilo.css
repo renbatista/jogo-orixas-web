@@ -282,3 +282,14 @@ body.retorno::after { background: #0c1016b0; }
 @media (max-width: 410px), (orientation: landscape) and (max-width: 630px) {
   header h1 { font-size: 16px; }
 }
+
+/* Os nomes completos do pátio e da arena precisam caber ao lado do objetivo. */
+.estrada-ogum header h1 { font-size: clamp(16px, 2vw, 30px); }
+@media (orientation: landscape) and (max-width: 920px) {
+  .estrada-ogum header h1 { max-width: 34vw; }
+  .estrada-ogum aside { max-width: 32vw; }
+}
+@media (orientation: portrait) and (max-width: 680px) {
+  .estrada-ogum header h1 { max-width: 55vw; }
+  .estrada-ogum aside { top: calc(var(--margem) + 72px); }
+}

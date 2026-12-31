@@ -95,3 +95,32 @@ export const estruturasOgum = [
   }),
   ...arenaOgum.reservas.foles.map(([x,z]) => base('fole', x,z,3.4,4)),
 ];
+
+export function checkpointValido(id, poderes) {
+  return poderes.includes('corte') && checkpoints.find(p => p.id === id);
+}
+
+export function retornoOgum(jogo, entrada) {
+  const ponto = checkpointValido(jogo.checkpointOgum, jogo.poderes);
+  return ponto ? { x: ponto.x, z: ponto.z } : entrada;
+}
+
+export function pertoDoPortao(p) {
+  return Math.abs(p.x-portaoChefe.x) <= 4 && Math.abs(p.z-portaoChefe.z) <= 2;
+}
+
+export function objetivoOgum(jogo, entrada) {
+  const volta = jogo.conexoes.includes('ogum') || !jogo.poderes.includes('corte');
+  const area = areaOgum(jogo);
+  const proxima = areasOgum[areasOgum.indexOf(area)+1];
+  const texto = volta ? 'Volte à encruzilhada' : proxima?.nome ?? 'Portão do Ferreiro';
+  // A seta segue as curvas do laço em vez de apontar através da mata.
+  const a = atalhoOgum;
+  if (jogo.z < -118 && jogo.z > -165 && Math.abs(jogo.x-a.x) <= a.largura/2) {
+    const recuar = volta || (!jogo.desbloqueios.includes(a.flag) && jogo.z > a.portao);
+    return [{ x: a.x, z: recuar ? a.inicio : a.fim }, texto];
+  }
+  const alvo = volta ? rotaOgum.findLast(p => p.z > jogo.z+1) ?? entrada
+    : rotaOgum.find(p => p.z < jogo.z-1) ?? portaoChefe;
+  return [alvo, texto];
+}

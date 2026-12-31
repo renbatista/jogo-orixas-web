@@ -1,4 +1,5 @@
-import { distancia, inicio, regioes } from './mapa.js';
+import { retornoOgum } from './ogum.js';
+import { distancia, inicio, regiaoEm, regioes } from './mapa.js';
 import { deslocar } from './movimento.js';
 import { ATOS, DURACAO_RETORNO, quadroLocalNoAto } from './protagonista.js';
 
@@ -11,7 +12,7 @@ function normalizar(x, z) {
 }
 
 export function criarConstructos(conexoes) {
-  return regioes.filter(r => !conexoes.includes(r.id)).map(r => ({
+  return regioes.filter(r => r.inimigo && !conexoes.includes(r.id)).map(r => ({
     id: r.id,
     x: r.inimigo[0],
     z: r.inimigo[1],
@@ -188,7 +189,8 @@ export function combater(jogo, dt, direcao = null) {
   if (jogo.retorno > 0) {
     jogo.retorno = Math.max(0, jogo.retorno - dt);
     if (!jogo.retorno) {
-      Object.assign(jogo, inicio, {
+      const destino = regiaoEm(jogo) === regioes[0] ? retornoOgum(jogo, regioes[0].entrada) : inicio;
+      Object.assign(jogo, destino, {
         vida: vidaMaxima,
         invulneravel: 1.5,
         danoVisual: 0,
@@ -200,7 +202,7 @@ export function combater(jogo, dt, direcao = null) {
         filaCombo: false,
         hitstop: 0,
       });
-      jogo.inimigos = criarConstructos(jogo.conexoes);
+      jogo.inimigos = [];
     }
     return;
   }

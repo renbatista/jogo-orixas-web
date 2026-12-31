@@ -1,22 +1,31 @@
+import { atalhoOgum, estruturasOgum, margemOgum, portaoChefe } from './ogum.js';
 import { arvore, cancela, construcoes, distancia, distanciaBorda, distanciaEstrada, praca, regiaoEm, regioes, sobrePonte } from './mapa.js';
 
 export function bloqueado(portao, poderes) {
   return !poderes.includes(portao.poder);
 }
 
-export function livre(p, poderes = []) {
+function livreOgum(p, poderes, desbloqueios) {
+  const { x, z } = p;
+  if (z > 1 || z < portaoChefe.z + 0.65 || margemOgum(x, z) > 0) return false;
+  if (cancela.protege(p) && bloqueado(cancela, poderes)) return false;
+  if (Math.abs(z - cancela.z) < 0.8 && Math.abs(x - cancela.x) > 2.45) return false;
+  const a = atalhoOgum;
+  if (Math.abs(x-a.x) <= a.largura/2 && Math.abs(z-a.portao) < 0.65 &&
+      !desbloqueios.includes(a.flag)) return false;
+  return !estruturasOgum.some(o => Math.abs(x-o.x) < o.largura/2+0.32 &&
+    Math.abs(z-o.z) < o.fundo/2+0.32);
+}
+
+export function livre(p, poderes = [], desbloqueios = []) {
   const { x, z } = p;
   if (!Number.isFinite(x) || !Number.isFinite(z)) return false;
   const fase = regiaoEm(p);
   if (fase) {
+    if (fase === regioes[0]) return livreOgum(p, poderes, desbloqueios);
     const lateral = Math.abs(x - fase.entrada.x);
     if (z > 1 || z < -30) return false;
     if (z <= -4 && z >= -8) return sobrePonte(x, z);
-    if (fase === regioes[0]) {
-      if (cancela.protege(p) && bloqueado(cancela, poderes)) return false;
-      if (Math.abs(z - cancela.z) < 0.8 && lateral > 2.45) return false;
-      if (z < -17.5 && x < cancela.x - 2.7) return false;
-    }
     return lateral <= (z < -9 && z > -21 ? 5.5 : 3.1);
   }
   if (distancia(p, praca) < 1.17 || distancia(p, arvore) < 2.22) return false;
@@ -28,17 +37,17 @@ export function livre(p, poderes = []) {
 }
 
 // Divide deslocamentos longos para impedir que um empurrão atravesse um muro.
-export function deslocar(posicao, dx, dz, poderes) {
+export function deslocar(posicao, dx, dz, poderes, desbloqueios = posicao.desbloqueios) {
   const p = { x: posicao.x, z: posicao.z };
   const passos = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.2));
   for (let i = 0; i < passos; i++) {
-    if (livre({ x: p.x + dx / passos, z: p.z }, poderes)) p.x += dx / passos;
-    if (livre({ x: p.x, z: p.z + dz / passos }, poderes)) p.z += dz / passos;
+    if (livre({ x: p.x + dx / passos, z: p.z }, poderes, desbloqueios)) p.x += dx / passos;
+    if (livre({ x: p.x, z: p.z + dz / passos }, poderes, desbloqueios)) p.z += dz / passos;
   }
   return p;
 }
 
-export function mover(posicao, direcao, segundos, poderes = []) {
+export function mover(posicao, direcao, segundos, poderes = [], desbloqueios = posicao.desbloqueios) {
   const passo = 5.4 * segundos / Math.max(1, Math.hypot(direcao.x, direcao.z));
-  return deslocar(posicao, direcao.x * passo, direcao.z * passo, poderes);
+  return deslocar(posicao, direcao.x * passo, direcao.z * passo, poderes, desbloqueios);
 }

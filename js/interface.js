@@ -1,4 +1,5 @@
-import { aberta, cancela, praca, regioes, regiaoEm } from './mapa.js';
+import { areaOgum, objetivoOgum } from './ogum.js';
+import { aberta, praca, regioes, regiaoEm } from './mapa.js';
 import { interacao, orientacao } from './jornada.js';
 
 const obter = id => document.getElementById(id);
@@ -63,11 +64,12 @@ export function prepararInterface(novo, aoComecar) {
 function objetivo(jogo) {
   const fase = regiaoEm(jogo);
   const corte = jogo.poderes.includes('corte');
+  if (fase === regioes[0]) return objetivoOgum(jogo, fase.entrada);
   if (fase) {
-    if (jogo.conexoes.includes(fase.id) || (fase.id === 'ogum' && !corte)) {
+    if (jogo.conexoes.includes(fase.id)) {
       return [fase.entrada, 'Volte à encruzilhada'];
     }
-    return fase.id === 'ogum' ? [cancela, 'Atravesse a cancela'] : [jogo.inimigos[0], 'Derrote o constructo'];
+    return [jogo.inimigos[0], 'Derrote o constructo'];
   }
   if (!corte) return [praca, 'Pegue a espada de Ogum'];
   const destino = regioes.find(r => aberta(r, jogo.conexoes) && !jogo.conexoes.includes(r.id));
@@ -87,7 +89,8 @@ function indicarObjetivo(jogo) {
 
 export function atualizarInterface(jogo) {
   const fase = regiaoEm(jogo);
-  escrever('lugar', fase?.nome ?? 'Encruzilhada · zona segura');
+  obter('jogo').classList.toggle('estrada-ogum', fase === regioes[0]);
+  escrever('lugar', fase === regioes[0] ? areaOgum(jogo).nome : fase?.nome ?? 'Encruzilhada · zona segura');
   const acao = interacao(jogo) ?? (fase ? 'Atacar' : '');
   obter('acao').hidden = !acao;
   obter('atalho-acao').hidden = !acao;
