@@ -35,17 +35,14 @@ export function prepararInterface(novo, aoComecar) {
   } else comecar();
 
   let pendente = false;
-  let ultimoToque = 0;
   const botaoAcao = obter('acao');
   botaoAcao.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'touch') {
-      e.preventDefault();
-      ultimoToque = performance.now();
-      pendente = true;
-    }
+    if (e.button > 0) return;
+    e.preventDefault();
+    pendente = true;
   });
-  botaoAcao.onclick = () => {
-    if (performance.now() - ultimoToque < 400) return;
+  botaoAcao.onclick = e => {
+    if (e.detail !== 0) return;
     pendente = true;
   };
   window.addEventListener('keydown', e => {
