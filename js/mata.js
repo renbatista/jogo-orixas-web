@@ -1,9 +1,15 @@
 import * as T from 'three';
 
-import { agua, distanciaEstrada, regioes } from './mapa.js';
+import { agua, construcoes, distanciaBorda, distanciaEstrada, praca, regioes } from './mapa.js';
+
+function areaConstruida(x, z) {
+  return Math.hypot(x - praca.x, z - praca.z) < praca.raio + 0.08
+    || construcoes.some(local => distanciaBorda({ x, z }, local) < 0.14);
+}
 
 function reservado(x, z) {
-  return (x > -23 && x < -15 && z > -14 && z < -3)
+  return (Math.abs(x) < 6.1 && z >= 4 && z < 9.5)
+    || (x > -23 && x < -15 && z > -14 && z < -3)
     || (x > -16 && x < 13 && z > -10.8 && z < 4)
     || agua(x, z) || distanciaEstrada(x, z) < 2.75
     || regioes.some(r => Math.hypot(x - r.x, z - r.z) < r.raio + 0.22);
@@ -62,7 +68,7 @@ function vegetacao({ cena, sorte, por, m }, leve) {
   }
   for (let j = 0; j < (leve ? 3400 : 6500); j++) {
     const x = sorte(-27, 30), z = sorte(-28, 23);
-    if (agua(x, z) || distanciaEstrada(x, z) < 1.95) continue;
+    if (areaConstruida(x, z) || agua(x, z) || distanciaEstrada(x, z) < 1.95) continue;
     if (x > 5.6 && x < 12.7 && z > -9 && z < 0.5) continue;
     const grande = !reservado(x, z) && sorte() < 0.54;
     const y = -0.058;
@@ -113,13 +119,14 @@ export function mata(g, leve) {
     if (Math.cos(a) < -0.85) continue;
     const r = sorte(5.8, 8.6);
     const x = Math.sin(a) * r, z = 15 + Math.cos(a) * r;
+    if (Math.abs(x) < 6 && z < 9.6) continue;
     const h = Math.cos(a) > 0.28 ? 1.9 : sorte(2.2, 5.4);
     por('rocha', m.pedra, [x, 0.2, z], [2.6, h, 2.6], 0x877a6c, [sorte(), a, sorte()]);
     escurecer(x, z, 3.2, 3);
   }
   for (let i = 0; i < 2300; i++) {
     const x = sorte(-23, 25), z = sorte(-23, 20);
-    if (agua(x, z) || distanciaEstrada(x, z) > 2.9) continue;
+    if (areaConstruida(x, z) || agua(x, z) || distanciaEstrada(x, z) > 2.9) continue;
     const r = sorte(0.06, 0.24);
     por('rocha', m.pedra, [x, 0.005, z], [r, r * 0.58, r * 0.8], 0xc5b494, [0, sorte(0, 6), 0]);
   }

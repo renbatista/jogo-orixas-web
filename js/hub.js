@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { arvoreCentral, casas } from './mapa.js';
+import { montarPraca } from './praca.js';
 import { radial } from './materiais.js';
 
 function telhado({ m, por }, x, z, base, largura, fundo) {
@@ -117,7 +118,7 @@ export function hub(g) {
   terreiro(g);
   arvore(g);
   const halo = radial([[0, 1], [0.18, 0.63], [0.5, 0.15], [1, 0]]);
-  for (const [x, z] of [[-3, -3.65], [2.7, -2], [-3.2, 2.4], [3.6, 2.5], [7.58, 0.18], [10.5, 0.18], [-14, 2.5], [11, -5.3], [-15.1, -4.5]]) {
+  for (const [x, z] of [[-4.65, -4.12], [1.46, -4.1], [-6.95, 2.52], [6.05, 4.15], [7.58, 0.18], [10.5, 0.18], [-14, 2.5], [11, -5.3], [-15.1, -4.5]]) {
     const h = 2.25;
     escurecer(x, z, 1.22, 1.2);
     por('bloco', m.madeira, [x, h / 2, z], [0.13, h, 0.14]);
@@ -130,4 +131,5 @@ export function hub(g) {
     brilho.scale.setScalar(2.4);
     cena.add(brilho);
   }
+  return montarPraca(g);
 }

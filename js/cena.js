@@ -7,7 +7,7 @@ import { personagens } from './sprites.js';
 import { terreno } from './terreno.js';
 import { hub } from './hub.js';
 import { bloqueado } from './movimento.js';
-import { cancela } from './mapa.js';
+import { cancela, forja as oficina } from './mapa.js';
 
 function iluminar(cena, leve) {
   cena.background = new T.Color(0xf6c58b);
@@ -100,8 +100,8 @@ function poeira(cena, sorte, leve) {
   );
   const forja = camada(
     leve ? 10 : 22,
-    () => [-20 + sorte(-1.5, 1.5), sorte(0.4, 2.4), -7.8 + sorte(-1.2, 1.2)],
-    0x45e5d2, 0.10, 0.74,
+    () => [oficina.x - 0.72 + sorte(-0.46, 0.46), sorte(0.6, 1.48), oficina.z + sorte(-0.1, 0.26)],
+    0xff9b39, 0.065, 0.74,
   );
 
   return (t, fechada) => {
@@ -127,13 +127,13 @@ export async function criarCena(leve) {
   const atores = await personagens(cena, g.sombra);
   const { grade, animar: animarEstruturas } = estruturas(cena, m);
   const corrente = terreno(g, leve);
-  hub(g);
+  const atualizarHub = hub(g);
   mata(g, leve);
   g.montar();
   const vento = poeira(cena, g.sorte, leve);
   function atualizar(t, jogo, caminhada, dt = 0.016) {
     const fechada = bloqueado(cancela, jogo.poderes);
-    const mudou = grade.visible !== fechada;
+    const mudou = atualizarHub(t, jogo) || grade.visible !== fechada;
     grade.visible = fechada;
     animarEstruturas(t, jogo);
     const tremor = atores(jogo, t, caminhada, dt) ?? 0;
