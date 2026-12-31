@@ -19,7 +19,8 @@
 
 Renan aprovou os dois conjuntos de sprites do Agent Sprite Forge. O protagonista caminha em oito direções. Ao obter o corte, o corpo inteiro muda para a postura com espada. A guarda baixa tem respiração e o combo em quatro direções encadeia um corte horizontal, um diagonal de volta e um vertical com as duas mãos. A espada faz parte de cada pose.
 
-## 31/12/2026 — Ordem das fases e paletas aprovadas por Renan
+## 31/12/2026 — Decisões de Renan sobre a ordem das fases, poderes, limites da espada e paletas
 
-- [Ordem das 9 fases](ordem-das-fases.md) — Após o prólogo com Exu na encruzilhada, a conexão principal segue três atos, de Ogum a Oxalá. A ordem permite explorar e revisitar áreas anteriores com novos poderes. A lista de poderes e os limites progressivos da espada seguem como propostas para validação de Renan.
+- [Ordem das 9 fases](ordem-das-fases.md) — Após o prólogo com Exu na encruzilhada, a conexão principal segue três atos, de Ogum a Oxalá. A ordem permite explorar e revisitar áreas anteriores com novos poderes.
+- Em 31/12/2026, Renan aprovou os [poderes por fase](ordem-das-fases.md#poderes-por-fase) e o princípio dos [limites progressivos da espada de Ogum](ordem-das-fases.md#limites-da-espada-de-ogum).
 - [Paletas dos 9 orixás](paletas.md) — As cores aprovadas orientam cenário, roupa, contas, efeitos e interface de cada fase. As tabelas registram os códigos hexadecimais e as restrições de uso na leitura escolhida para o jogo.

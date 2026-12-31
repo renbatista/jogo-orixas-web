@@ -44,11 +44,11 @@ Renan aprovou a ordem da conexão principal em **31/12/2026**. Essa ordem não b
 - Correspondência não é identidade. Vodum jeje e inquice angola não são orixá com outro nome.
 - Cor, dia, qualidade e genealogia variam por nação, casa e itã. O jogo declara a leitura escolhida sem apresentá-la como regra universal. Renan valida o fundamento.
 
-## PROPOSTA de desenho — poderes por fase
+## Poderes por fase
 
-A lista ainda aguarda aprovação de Renan item a item.
+Renan aprovou os poderes das nove fases em **31/12/2026**.
 
-| Fase | Orixá | Poder proposto |
+| Fase | Orixá | Poder aprovado |
 |---|---|---|
 | 1 | Ogum | Corte que abre caminho |
 | 2 | Oxóssi | Olho do Caçador |
@@ -60,9 +60,9 @@ A lista ainda aguarda aprovação de Renan item a item.
 | 8 | Nanã | Passo da lama |
 | 9 | Oxalá | Mão que modela e acalma |
 
-## PROPOSTA de princípio — limites da espada de Ogum
+## Limites da espada de Ogum
 
-A proposta é que a espada de Ogum falhe de propósito cada vez mais. O princípio e sua aplicação em cada fase ainda aguardam validação fina de Renan.
+Renan aprovou o princípio dos limites progressivos em **31/12/2026**. A espada de Ogum falha de propósito cada vez mais ao longo da jornada.
 
 - Oxóssi exige paciência.
 - Oxum impede cortar a correnteza.
