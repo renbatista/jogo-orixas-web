@@ -57,6 +57,8 @@ Data: 30/12/2026. Decisões fechadas por Renan.
 5. Prova antes de chamar para testar: abrir o publicado, conferir render e interação, mostrar screenshot.
 6. Performance alvo: computador; celular é teste rápido em modo leve.
 7. Decisão fechada fica registrada nos docs do repo (docs/decisoes.md). Mudança de decisão passa por Renan.
+   - [Ordem das 9 fases](docs/ordem-das-fases.md)
+   - [Paletas dos 9 orixás](docs/paletas.md)
 8. Gastar cota, crédito ou dinheiro só com aval de Renan, reportando o gasto.
 
 ## Ambientes (pendência de alinhamento)
