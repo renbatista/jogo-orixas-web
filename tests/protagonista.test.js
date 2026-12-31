@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { atacar, combater, ferir } from '../js/combate.js';
 import { iniciarJornada, atualizarJogo } from '../js/jornada.js';
-import { praca } from '../js/mapa.js';
+import { praca, regioes } from '../js/mapa.js';
 import { ATOS, CELULA_PX, duracaoCombo, folhas, pose, resolver5Dir } from '../js/protagonista.js';
 
 test('as folhas definitivas do protagonista têm células de 160 × 160 px em RGBA', () => {
@@ -50,8 +50,7 @@ test('pegar a espada durante um empurrão inicia a guarda sem disparar cortes', 
 });
 
 test('combo usa 12 quadros nas 8 direções com espelho, sem mudar de folha ao receber dano', () => {
-  const j = iniciarJornada();
-  j.poderes.push('corte');
+  const j = iniciarJornada({ ...regioes[0].entrada, z: -12, vida: 100, poderes: ['corte'], conexoes: [] });
   j.inimigos = []; // isola apenas a sequência visual nas 8 direções
   const direcoes = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]];
   for (const [x, z] of direcoes) {
@@ -97,9 +96,8 @@ test('combo usa 12 quadros nas 8 direções com espelho, sem mudar de folha ao r
 });
 
 function duelo() {
-  const j = iniciarJornada();
-  j.poderes.push('corte');
-  const e = j.inimigos.find(e => e.id === 'campo');
+  const j = iniciarJornada({ ...regioes[0].entrada, z: -12, vida: 100, poderes: ['corte'], conexoes: [] });
+  const e = j.inimigos[0];
   Object.assign(j, { x: e.x - 1.5, z: e.z });
   e.vida = 150; // alvo de teste que resiste à sequência inteira
   e.vidaMax = 150;

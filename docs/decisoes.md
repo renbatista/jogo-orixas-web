@@ -30,3 +30,7 @@ Renan aprovou os dois conjuntos de sprites do Agent Sprite Forge. O protagonista
 Renan substituiu a aquisição da espada no fim do ramal da Estrada de Ogum. Ao chegar ao hub, o protagonista pega a espada no pedestal central e recebe o corte. A cancela ainda exige esse poder. A antiga forja permanece apagada como marco da estrada.
 
 A forja acesa no hub serve para aprimorar equipamentos adquiridos. Da encruzilhada saem os caminhos das fases. Há dois lotes para futuros desbloqueios e uma loja que abre após restaurar a conexão com Ogum. O aprimoramento efetivo e o estoque ficam para depois.
+
+## Encruzilhada como zona segura
+
+A praça, os serviços e os acessos às fases ficam em um mapa próprio. Não há combate nem dano na encruzilhada. Constructos só aparecem dentro das fases e nunca acompanham o protagonista no retorno. A saída noroeste começa aberta. A cancela que exige corte fica dentro da Estrada de Ogum. As demais saídas têm cancela e névoa até a restauração das conexões correspondentes.

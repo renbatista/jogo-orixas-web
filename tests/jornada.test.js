@@ -2,13 +2,34 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { atacar, combater, ferir, vidaMaxima } from '../js/combate.js';
 import { atualizarJogo, iniciarJornada, interacao, orientacao } from '../js/jornada.js';
-import { cancela, distancia, forja, forjaAntiga, inicio, loja, lotes, praca } from '../js/mapa.js';
+import { aberta, regioes, regiaoEm, cancela, distancia, forja, forjaAntiga, inicio, loja, lotes, praca } from '../js/mapa.js';
 import { apagarSave, carregar, salvar } from '../js/save.js';
 
 const parado = { x: 0, z: 0 };
 
+function aproximarSaida(j, { saida }) {
+  j.x = saida.x - Math.sin(saida.angulo);
+  j.z = saida.z - Math.cos(saida.angulo);
+}
+
+function entrar(j, fase = regioes[0]) {
+  aproximarSaida(j, fase);
+  assert.equal(interacao(j), 'Entrar');
+  atualizarJogo(j, parado, true, 0.05);
+  assert.equal(regiaoEm(j), fase);
+}
+
+function voltar(j) {
+  Object.assign(j, regiaoEm(j).entrada);
+  assert.equal(interacao(j), 'Voltar');
+  atualizarJogo(j, parado, true, 0.05);
+  assert.equal(distancia(j, inicio), 0);
+  assert.deepEqual(j.inimigos, []);
+}
+
 test('empurra com a mão, recebe a espada na praça e abre a cancela', () => {
   const j = iniciarJornada();
+  entrar(j);
   const e = j.inimigos[0];
   assert.deepEqual(j.poderes, []);
   j.x = e.x + 1;
@@ -18,15 +39,18 @@ test('empurra com a mão, recebe a espada na praça e abre a cancela', () => {
   assert.ok(distancia(j, e) > 1);
   atacar(j);
   assert.equal(e.vida, 70);
+  voltar(j);
   Object.assign(j, { x: praca.x, z: praca.z + 2 });
   atualizarJogo(j, parado, true, 0.5);
   assert.deepEqual(j.poderes, ['corte']);
-  Object.assign(j, { x: e.x + 1, z: e.z });
+  entrar(j);
+  const alvo = j.inimigos[0];
+  Object.assign(j, { x: alvo.x + 1, z: alvo.z });
   atacar(j);
-  assert.equal(e.vida, 70); // preparação antes do corte
+  assert.equal(alvo.vida, 90); // preparação antes do corte
   combater(j, 0.16);
-  assert.equal(e.vida, 46);
-  Object.assign(j, { x: -12, z: -14 });
+  assert.equal(alvo.vida, 66);
+  Object.assign(j, { x: cancela.x, z: cancela.z - 2 });
   atualizarJogo(j, parado, false, 0.1);
   assert.deepEqual(j.conexoes, ['ogum']);
   assert.ok(!j.inimigos.some(e => e.id === 'ogum'));
@@ -34,7 +58,8 @@ test('empurra com a mão, recebe a espada na praça e abre a cancela', () => {
 
 test('constructo persegue, anuncia o golpe e só causa dano se alcançar o jogador', () => {
   const j = iniciarJornada();
-  const e = j.inimigos.find(e => e.id === 'campo');
+  entrar(j);
+  const e = j.inimigos[0];
   Object.assign(j, { x: e.x - 4, z: e.z });
   for (let i = 0; i < 12; i++) combater(j, 0.1);
   assert.ok(distancia(j, e) < 2 && e.preparo > 0);
@@ -50,16 +75,18 @@ test('constructo persegue, anuncia o golpe e só causa dano se alcançar o jogad
 
 test('morte retorna ao hub com vida cheia, poderes e conexões restauradas', () => {
   const j = iniciarJornada();
-  Object.assign(j, { x: 14, z: 16, poderes: ['corte'], conexoes: ['mata'] });
+  entrar(j);
+  Object.assign(j, { z: -12, poderes: ['corte'], conexoes: ['mata'] });
   ferir(j, 150);
   assert.equal(j.vida, 0);
   assert.ok(j.retorno > 0);
-  combater(j, 2);
+  atualizarJogo(j, parado, false, 2);
   assert.equal(distancia(j, inicio), 0);
   assert.equal(j.vida, vidaMaxima);
   assert.deepEqual(j.poderes, ['corte']);
   assert.deepEqual(j.conexoes, ['mata']);
-  assert.ok(!j.inimigos.some(e => e.id === 'mata'));
+  assert.deepEqual(j.inimigos, []);
+  assert.equal(ferir(j, 20), false);
 });
 
 function simularStorage(t) {
@@ -86,7 +113,7 @@ test('novo jogo apaga o save e volta ao prólogo', t => {
 
 test('save recupera posição e progresso, valida o limite da cancela e ignora o mapa antigo', t => {
   const dados = simularStorage(t);
-  const estado = { x: -12, z: -14, vida: 60, poderes: ['corte'], conexoes: ['ogum', 'praia'], nivelEspada: 1, desbloqueios: [] };
+  const estado = { x: cancela.x, z: cancela.z - 2, vida: 60, poderes: ['corte'], conexoes: ['ogum', 'praia'], nivelEspada: 1, desbloqueios: [] };
   salvar(estado);
   assert.deepEqual([...dados.keys()], ['jogo-orixas-save']);
   assert.deepEqual(carregar(), estado);
@@ -101,18 +128,29 @@ test('save recupera posição e progresso, valida o limite da cancela e ignora o
   assert.equal(carregar(), null);
 });
 
-test('após vencer os constructos vizinhos, a conexão de cada caminho persiste uma só vez', () => {
+test('cada conexão abre a próxima saída e persiste uma única vez após derrotar o constructo', () => {
   const j = iniciarJornada();
-  for (const e of [...j.inimigos]) {
-    if (e.id === 'ogum') continue;
+  j.poderes.push('corte');
+  j.conexoes.push('ogum');
+  for (const fase of regioes.slice(1)) {
+    entrar(j, fase);
+    assert.deepEqual(j.inimigos.map(e => e.id), [fase.id]);
+    const [e] = j.inimigos;
     Object.assign(j, { x: e.x - 1, z: e.z });
     for (let i = 0; i < 30; i++) atualizarJogo(j, parado, true, 0.1);
     assert.equal(e.vida, 0);
     assert.deepEqual(j.conexoes.filter(id => id === e.id), [e.id]);
     assert.ok(!j.inimigos.includes(e));
+    while (j.ato) atualizarJogo(j, parado, false, 0.1);
+    voltar(j);
+    entrar(j, fase);
+    assert.deepEqual(j.inimigos, []);
+    voltar(j);
   }
-  assert.equal(j.conexoes.length, 5);
-  const retomada = iniciarJornada({ ...inicio, vida: 100, poderes: [], conexoes: j.conexoes });
+  assert.deepEqual(j.conexoes, regioes.map(r => r.id));
+  const retomada = iniciarJornada({ ...inicio, vida: 100, poderes: [], conexoes: j.conexoes.slice(1) });
+  assert.deepEqual(retomada.inimigos, []);
+  entrar(retomada);
   assert.deepEqual(retomada.inimigos.map(e => e.id), ['ogum']);
 });
 
@@ -133,6 +171,10 @@ test('nasce ao sul, olha para a espada e pega o corte uma única vez', () => {
   assert.equal(j.ato, 0);
   atualizarJogo(j, parado, true, 0.05);
   assert.deepEqual(j.poderes, ['corte']);
+  assert.equal(j.ato, 0);
+  entrar(j);
+  j.z = -4;
+  atualizarJogo(j, parado, true, 0.05);
   assert.equal(j.ato, 1);
 });
 
@@ -143,10 +185,12 @@ function aproximar(j, local) {
 
 test('ramal apagado só permite empurrar e a forja do hub só abre o painel', () => {
   const j = iniciarJornada();
+  entrar(j);
   Object.assign(j, forjaAntiga);
   assert.equal(interacao(j), null);
   atualizarJogo(j, parado, true, 0.05);
   assert.ok(j.golpe > 0);
+  voltar(j);
   aproximar(j, forja);
   assert.equal(atualizarJogo(j, parado, true, 0.05), 'forja');
   assert.deepEqual(j.poderes, []);
@@ -162,8 +206,10 @@ test('só a conexão com Ogum abre a loja e os lotes não concedem desbloqueios'
   aproximar(j, loja);
   atualizarJogo(j, parado, true, 0.05);
   assert.equal(orientacao(j, true), 'Loja fechada — restaure a primeira conexão');
+  entrar(j);
   Object.assign(j, { x: cancela.x, z: cancela.z - 2 });
   atualizarJogo(j, parado, false, 0.05);
+  voltar(j);
   aproximar(j, loja);
   atualizarJogo(j, parado, true, 0.05);
   assert.equal(orientacao(j, false), 'Loja aberta — o estoque chega em breve');
@@ -178,7 +224,7 @@ test('só a conexão com Ogum abre a loja e os lotes não concedem desbloqueios'
 
 test('migra v2 no local original e salva v3 preservando posição válida e progresso', t => {
   const dados = simularStorage(t);
-  const antigo = { x: -12, z: -14, vida: 40, poderes: ['corte'], conexoes: ['ogum', 'mata'] };
+  const antigo = { x: 0, z: 2, vida: 40, poderes: ['corte'], conexoes: ['ogum', 'mata'] };
   dados.set('jogo-orixas-save', JSON.stringify({ versao: 2, ...antigo }));
   const migrado = { ...antigo, nivelEspada: 1, desbloqueios: [] };
   assert.deepEqual(carregar(), migrado);
@@ -204,4 +250,91 @@ test('save corrige posições agora ocupadas e filtra dados inválidos da versã
   salvar({ ...carregar(), nivelEspada: 3, desbloqueios: ['teste'] });
   assert.equal(carregar().nivelEspada, 3);
   assert.deepEqual(carregar().desbloqueios, ['teste']);
+});
+
+test('a praça e todas as saídas são seguras, sem ataque, dano ou constructos', () => {
+  const j = iniciarJornada();
+  assert.deepEqual(j.inimigos, []);
+  assert.equal(ferir(j, 100), false);
+  for (const poderes of [[], ['corte']]) {
+    j.poderes = poderes;
+    atualizarJogo(j, parado, true, 0.1);
+    assert.equal(j.golpe, 0);
+    assert.equal(j.ato, 0);
+    for (const fase of regioes) {
+      aproximarSaida(j, fase);
+      assert.equal(regiaoEm(j), undefined);
+      atualizarJogo(j, parado, false, 10);
+      assert.deepEqual(j.inimigos, []);
+      assert.equal(ferir(j, 100), false);
+      assert.equal(j.vida, 100);
+    }
+    Object.assign(j, inicio);
+  }
+});
+
+test('apenas Ogum começa aberto e nem o corte nem um save abrem uma saída trancada', t => {
+  simularStorage(t);
+  const j = iniciarJornada();
+  j.poderes.push('corte');
+  assert.deepEqual(regioes.filter(r => aberta(r, [])).map(r => r.id), ['ogum']);
+  for (const fase of regioes.slice(1)) {
+    aproximarSaida(j, fase);
+    assert.equal(interacao(j), null);
+    assert.match(orientacao(j, false), /Restaure a conexão/);
+    atualizarJogo(j, parado, true, 0.1);
+    assert.equal(regiaoEm(j), undefined);
+    salvar({ ...j, ...fase.entrada });
+    assert.equal(distancia(carregar(), inicio), 0);
+  }
+});
+
+test('voltar descarta perseguição e golpe iminente, inclusive após recarregar o save', t => {
+  simularStorage(t);
+  const j = iniciarJornada();
+  entrar(j);
+  j.z = -8;
+  atualizarJogo(j, parado, false, 0.1);
+  const [e] = j.inimigos;
+  assert.ok(e.andando);
+  salvar(j);
+  assert.deepEqual(iniciarJornada(carregar()).inimigos.map(e => e.id), ['ogum']);
+  Object.assign(e, regioes[0].entrada, { preparo: 0.01 });
+  voltar(j);
+  for (let i = 0; i < 80; i++) atualizarJogo(j, parado, true, 0.1);
+  assert.equal(j.vida, 100);
+  assert.equal(j.golpe, 0);
+  salvar(j);
+  const retomada = iniciarJornada(carregar());
+  assert.deepEqual(retomada.inimigos, []);
+  entrar(retomada);
+  assert.equal(distancia(retomada.inimigos[0], retomada.inimigos[0].origem), 0);
+});
+
+test('trajeto jogável do nascimento a Ogum e de volta, só por movimento e interação', () => {
+  const j = iniciarJornada();
+  function andar(x, z, passos) {
+    for (let i = 0; i < passos; i++) atualizarJogo(j, { x, z }, false, 0.1);
+  }
+  function agir(rotulo) {
+    assert.equal(interacao(j), rotulo);
+    atualizarJogo(j, parado, true, 0.1);
+  }
+  andar(0, -1, 5);
+  agir('Pegar espada');
+  andar(-1, 0, 6);
+  andar(0, -1, 10);
+  andar(-1, -1, 23);
+  assert.deepEqual(j.inimigos, []);
+  agir('Entrar');
+  assert.equal(regiaoEm(j), regioes[0]);
+  assert.deepEqual(j.inimigos.map(e => e.id), ['ogum']);
+  andar(0, -1, 46);
+  assert.ok(j.z < cancela.z);
+  assert.deepEqual(j.conexoes, ['ogum']);
+  andar(0, 1, 46);
+  agir('Voltar');
+  assert.equal(distancia(j, inicio), 0);
+  assert.deepEqual(j.inimigos, []);
+  assert.ok(aberta(regioes[1], j.conexoes));
 });

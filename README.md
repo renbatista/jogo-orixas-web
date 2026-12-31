@@ -2,7 +2,7 @@
 
 [**Jogar no navegador**](https://renbatista.github.io/jogo-orixas-web/)
 
-O hub liga a Estrada de Ogum, mata e rio, praia, pedreira, rio dourado e campo em um mapa contínuo. Os combates acontecem durante a exploração, com câmera inclinada fixa. A cena usa os materiais Poly Haven e o HDRI da fase 1. A fala do guardião é provisória e aguarda validação de Renan.
+A Encruzilhada é uma **zona segura**. A praça e os caminhos até as saídas ficam em um mapa próprio, sem combate, perseguição ou dano. Os combates acontecem dentro das fases, com câmera inclinada fixa. A cena usa os materiais Poly Haven e o HDRI da fase 1. A fala do guardião é provisória e aguarda validação de Renan.
 
 ## Rodar
 
@@ -11,15 +11,16 @@ Na raiz do repositório, com Python 3, execute `python3 -m http.server 3000 --bi
 ## Jogar
 
 - Avance na introdução com Enter, clique ou toque. Caminhe com WASD, setas ou o joystick virtual. No celular, a orientação horizontal mostra mais do mapa. O modo leve reduz vegetação, resolução e sombras.
-- Use Espaço, J ou **Atacar** perto de um constructo. O golpe mira o mais próximo. O círculo alaranjado antecipa o ataque inimigo. Saia da área ou interrompa o golpe com um empurrão.
-- Aproxime-se do pedestal no centro da praça. Use Espaço, J ou **Pegar espada** para receber a espada de Ogum e o corte. Siga pelos trilhos a noroeste. Atravesse a cancela para restaurar a conexão.
-- Depois de pegar a espada, use **Atacar**, Espaço ou J em sequência para encadear os três golpes.
-- A forja acesa fica a oeste da praça. Consulte nela o nível da espada. A forja apagada no fim do ramal é um marco da estrada. A loja a leste abre quando você restaura a conexão com Ogum. Aprimoramentos e estoque ainda não estão disponíveis. Os dois terrenos ao sul estão reservados para novos lugares.
-- Nesta base jogável, derrotar o constructo de cada outra região restaura a conexão local. Cair em combate leva de volta à encruzilhada com vida cheia e o progresso conquistado.
+- Dentro de uma fase, use Espaço, J ou **Atacar** perto de um constructo. O golpe mira o mais próximo. O círculo alaranjado antecipa o ataque inimigo. Saia da área ou interrompa o golpe com um empurrão.
+- Aproxime-se do pedestal no centro da praça. Use Espaço, J ou **Pegar espada** para receber a espada de Ogum e o corte. Siga pelos trilhos a noroeste. Use **Entrar**, Espaço ou J na saída aberta. Dentro da Estrada de Ogum, atravesse a cancela de ferrugem para restaurar a conexão.
+- Para retornar à praça, use **Voltar**, Espaço ou J no início da fase, ao sul da ponte. As outras saídas do hub perdem a cancela e a névoa conforme as conexões são restauradas.
+- Com a espada em combate, use **Atacar**, Espaço ou J em sequência para encadear os três golpes.
+- A forja acesa fica a oeste da praça. Consulte nela o nível da espada. A forja apagada na Estrada de Ogum é um marco da estrada. A loja a leste abre quando você restaura a conexão com Ogum. Aprimoramentos e estoque ainda não estão disponíveis. Os dois terrenos ao sul estão reservados para novos lugares.
+- As demais fases compartilham um trecho de teste. Derrotar o constructo da fase restaura a conexão local. Cair em combate leva de volta à encruzilhada com vida cheia e o progresso conquistado.
 
 ## Save local
 
-A chave `jogo-orixas-save` guarda a posição, a vida, os poderes, as conexões, o nível da espada e a lista de desbloqueios. Ao carregar uma partida da versão 2, o jogo preserva o progresso e os locais válidos, inicia a espada no nível 1 e grava a versão 3 com a lista de desbloqueios vazia. Se a posição estiver bloqueada, a partida recomeça ao sul da praça. O jogo grava durante o deslocamento, ao parar, ao mudar o progresso e ao sair da página. O save da cena antiga só continha coordenadas de outro mapa. Na primeira visita ao hub, a introdução abre e o novo formato passa a valer ao iniciar a jornada. Se o armazenamento estiver bloqueado, a partida dura até sair da página.
+A chave `jogo-orixas-save` guarda a posição, a vida, os poderes, as conexões, o nível da espada e a lista de desbloqueios. Ao carregar uma partida da versão 2, o jogo preserva o progresso e os locais válidos, inicia a espada no nível 1 e grava a versão 3 com a lista de desbloqueios vazia. Se a posição estiver bloqueada, a partida recomeça ao sul da praça. O jogo grava durante o deslocamento, ao parar, ao mudar de mapa ou de progresso e ao sair da página. O save da cena antiga só continha coordenadas de outro mapa. Na primeira visita ao hub, a introdução abre e o novo formato passa a valer ao iniciar a jornada. Se o armazenamento estiver bloqueado, a partida dura até sair da página.
 
 **Novo jogo** fica abaixo do botão de tela cheia. A confirmação pausa a partida. Use **Cancelar** ou Esc para voltar sem apagar o save. **Apagar e recomeçar** remove o progresso local e recarrega o prólogo sem poderes nem conexões.
 
@@ -27,7 +28,7 @@ Para conferir o prólogo sem perder uma partida salva, abra o jogo em janela pri
 
 ## Testes
 
-Com Node.js 22 ou superior, rode `npm test` ou `node --test tests/*.test.js`. A suíte cobre movimento, continuidade das rotas, bloqueio por poder, forja, animações em oito direções, impactos do combo, perseguição, dano, morte, restauração de conexões e leitura e gravação do save.
+Com Node.js 22 ou superior, rode `npm test` ou `node --test tests/*.test.js`. A suíte cobre movimento, isolamento da zona segura, acessibilidade das rotas, bloqueio por poder, forja, animações em oito direções, impactos do combo, perseguição, dano, morte, restauração de conexões e leitura e gravação do save.
 
 ## Atualizar materiais do Poly Haven
 

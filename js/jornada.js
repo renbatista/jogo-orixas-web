@@ -17,6 +17,8 @@ export function iniciarJornada(salvo) {
     frente: { x: 0, z: -1 },
     espera: 0, golpe: 0, ato: 0, tempoAto: 0,
     impactoAplicado: false, filaCombo: false, hitstop: 0,
+    // No hub o relógio de combate fica parado. A proteção permanece ativa
+    // abaixo do limiar visual de dano até iniciar uma fase.
     invulneravel: fase ? 0 : 0.5, danoVisual: 0, retorno: 0,
     ultimoArco: { ato: 0, tempo: 99, dir: { x: 0, z: 1 } },
     arcoAnteriorX: { ativo: false, tempo: 99, dir: { x: 0, z: 1 } },
@@ -63,6 +65,7 @@ function restaurar(jogo, regiao) {
 function agirNoHub(jogo) {
   switch (interacao(jogo)) {
     case 'Pegar espada':
+      jogo.golpe = jogo.espera = 0;
       jogo.poderes.push('corte');
       avisar(jogo, 'Espada de Ogum adquirida · Corte');
       break;

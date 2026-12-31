@@ -4,6 +4,11 @@ import { readFileSync } from 'node:fs';
 import { atacar, combater, ferir, poseConstructo, vidaConstructo, vidaMaxima } from '../js/combate.js';
 import { atualizarJogo, iniciarJornada } from '../js/jornada.js';
 import { ATOS, pose } from '../js/protagonista.js';
+import { regioes } from '../js/mapa.js';
+
+function naEstrada() {
+  return iniciarJornada({ ...regioes[0].entrada, z: -12, vida: 100, poderes: [], conexoes: [] });
+}
 
 const parado = { x: 0, z: 0 };
 
@@ -40,7 +45,7 @@ test('manifesto definitivo valida 160x160 do protagonista, 192x192 do constructo
 });
 
 test('combo em X encadeia Ato 1 -> Ato 2 (rastro X) -> Ato 3 e volta à guarda sem novo comando', () => {
-  const j = iniciarJornada();
+  const j = naEstrada();
   j.poderes.push('corte');
   j.inimigos = [];
 
@@ -73,7 +78,7 @@ test('combo em X encadeia Ato 1 -> Ato 2 (rastro X) -> Ato 3 e volta à guarda s
 });
 
 test('sem encadear, Ato 1 volta à guarda após a janela extra ou ao caminhar', () => {
-  const j = iniciarJornada();
+  const j = naEstrada();
   j.poderes.push('corte');
   j.inimigos = [];
 
@@ -91,7 +96,7 @@ test('sem encadear, Ato 1 volta à guarda após a janela extra ou ao caminhar', 
 });
 
 test('corte avança o corpo, acerta só quem está na frente e 3 atos derrubam o constructo de Ogum', () => {
-  const j = iniciarJornada();
+  const j = naEstrada();
   j.poderes.push('corte');
   const ogum = j.inimigos.find(e => e.id === 'ogum');
   Object.assign(j, { x: ogum.x - 2.1, z: ogum.z, frente: { x: 1, z: 0 } });
@@ -121,7 +126,7 @@ test('corte avança o corpo, acerta só quem está na frente e 3 atos derrubam o
 });
 
 test('dano em 4 direções, queda/morte em 6 quadros e estados/espelho do constructo 192x192', () => {
-  const j = iniciarJornada();
+  const j = naEstrada();
   j.poderes.push('corte');
   j.frente = { x: 0, z: -1 }; // norte
   assert.equal(ferir(j, 20), true);

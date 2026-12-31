@@ -21,7 +21,7 @@ export function livre(p, poderes = []) {
   }
   if (distancia(p, praca) < 1.17 || distancia(p, arvore) < 2.22) return false;
   if (construcoes.some(c => distanciaBorda(p, c) < 0.32)) return false;
-  if ((x / 10.8)**2 + (z / 10.2)**2 <= 1) return true;
+  if ((x / 10.8)**2 + (z / 12.2)**2 <= 1) return true;
   // Os caminhos terminam diante dos portais. A travessia exige uma ação explícita.
   return distanciaEstrada(x, z) <= 1.52 && regioes.every(({ saida: s }) =>
     distancia(p, s) > 2.5 || (x-s.x)*Math.sin(s.angulo) + (z-s.z)*Math.cos(s.angulo) <= -0.4);
