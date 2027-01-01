@@ -1,3 +1,4 @@
+import { ancorarNosPes } from './profundidade.js';
 import { alturaOgum } from './ogum.js';
 import * as T from 'three';
 import { inclinacaoCamera } from './camera.js';
@@ -90,11 +91,11 @@ async function carregarProtagonista() {
 function personagem(cena, mapa, largura, altura, sombra, centroY = 0) {
   const grupo = new T.Group();
   const sprite = new T.Sprite(new T.SpriteMaterial({
-    map: mapa, toneMapped: false, fog: false, alphaTest: 0.5, depthTest: false, depthWrite: false,
+    map: mapa, toneMapped: false, fog: false, alphaTest: 0.5, transparent: true, depthTest: true, depthWrite: true,
   }));
   sprite.center.set(0.5, centroY);
   sprite.scale.set(largura, altura, 1);
-  sprite.renderOrder = 5;
+  ancorarNosPes(sprite.material);
   const pe = new T.Mesh(new T.PlaneGeometry(largura * 0.55, 1.25), sombra);
   pe.rotation.x = -Math.PI / 2;
   pe.position.y = 0.012;
@@ -106,7 +107,7 @@ function personagem(cena, mapa, largura, altura, sombra, centroY = 0) {
 function efeito(geometria, cor, opacidade = 1, order = 4) {
   const mesh = new T.Mesh(geometria, new T.MeshBasicMaterial({
     color: cor, transparent: true, opacity: opacidade, fog: false, toneMapped: false,
-    side: T.DoubleSide, depthWrite: false, depthTest: false,
+    side: T.DoubleSide, depthWrite: false, depthTest: true,
   }));
   mesh.renderOrder = order;
   return mesh;
@@ -118,7 +119,7 @@ function criarSistemaParticulas(cena) {
   for (let i = 0; i < 64; i++) {
     const mat = new T.SpriteMaterial({
       map: pontoTex, color: 0xffffff, transparent: true, opacity: 0,
-      blending: T.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false,
+      blending: T.AdditiveBlending, depthWrite: false, depthTest: true, toneMapped: false,
     });
     const sp = new T.Sprite(mat);
     sp.visible = false;
@@ -207,7 +208,6 @@ export async function personagens(cena, sombra) {
   sombraLonga.position.set(1.35, 0.01, 0.98);
   grupo.add(sombraLonga);
 
-  sprite.renderOrder = 7;
 
   // Anel de empurrão (usado apenas antes da espada de Ogum).
   const golpeDesarmado = efeito(new T.RingGeometry(0.89, 1, 36, 1, -1.2, 2.4), 0xffda91);
@@ -216,8 +216,9 @@ export async function personagens(cena, sombra) {
 
   // Arcos crescentes de Ogum sincronizados ao impacto (principal + rastro em X no Ato 2).
   const matArco = new T.SpriteMaterial({
-    map: texArco, transparent: true, opacity: 1, toneMapped: false, fog: false, depthTest: false, depthWrite: false,
+    map: texArco, transparent: true, opacity: 1, toneMapped: false, fog: false, depthTest: true, depthWrite: false,
   });
+  ancorarNosPes(matArco);
   const spriteArco = new T.Sprite(matArco);
   spriteArco.center.set(0.5, ANCORA_Y_NORM);
   spriteArco.scale.set(ESCALA_CELULA * 1.16, ESCALA_CELULA * 1.16, 1);
@@ -225,8 +226,9 @@ export async function personagens(cena, sombra) {
   spriteArco.visible = false;
 
   const matArcoX = new T.SpriteMaterial({
-    map: texArcoX, transparent: true, opacity: 0.48, toneMapped: false, fog: false, depthTest: false, depthWrite: false,
+    map: texArcoX, transparent: true, opacity: 0.48, toneMapped: false, fog: false, depthTest: true, depthWrite: false,
   });
+  ancorarNosPes(matArcoX);
   const spriteArcoX = new T.Sprite(matArcoX);
   spriteArcoX.center.set(0.5, ANCORA_Y_NORM);
   spriteArcoX.scale.set(ESCALA_CELULA * 1.12, ESCALA_CELULA * 1.12, 1);
@@ -253,13 +255,13 @@ export async function personagens(cena, sombra) {
     peC.geometry.dispose();
     peC.geometry = new T.PlaneGeometry(visual.altura*0.82, visual.altura*0.46);
     peC.position.y = 0.015;
-    sp.renderOrder = 6;
     const raio = e.parametros.alcance;
     const sinal = efeito(new T.RingGeometry(raio-0.15, raio, 48), 0xff6527, 0.85, 4);
     const pulso = efeito(new T.RingGeometry(raio-0.08, raio, 48), 0xffdf82, 0.9, 5);
     sinal.add(pulso);
     sinal.rotation.x = -Math.PI / 2;
-    sinal.position.y = 0.03;
+    sinal.position.y = 0.14;
+    if (e.area === 'alta') sinal.rotation.x += Math.atan(1/7);
     const fundo = efeito(new T.PlaneGeometry(2.15, 0.2), 0x161218, 0.92, 6);
     const barra = efeito(new T.PlaneGeometry(2.02, 0.11), 0x2fa36b, 1, 7);
     fundo.position.y = barra.position.y = visual.altura + 0.5;
@@ -372,7 +374,7 @@ export async function personagens(cena, sombra) {
       aplicarQuadro(v.texAtq, 8, 1, pc.quadro, 0, pc.espelho);
       v.sprite.material.color.set(0xffffff);
       v.sprite.material.opacity = esc.tempoMorte > 2.1 ? Math.max(0, 1 - (esc.tempoMorte - 2.1) / 0.7) : 1;
-      v.sprite.material.transparent = true;
+      v.sprite.material.depthWrite = false;
       v.sprite.position.y = 0;
       v.sprite.material.rotation = 0;
       v.sinal.visible = v.fundo.visible = v.barra.visible = false;
@@ -385,7 +387,6 @@ export async function personagens(cena, sombra) {
       const v = inimigos.get(e.id);
       v.ultimoEstado = { x: e.x, z: e.z, olharX: e.olharX ?? -1 };
       v.grupo.visible = true;
-      v.sprite.material.depthTest = d > 9.5;
       const altura = e.area ? alturaOgum(e.z) - alturaOgum(jogo.z) : 0;
       v.grupo.position.set(e.x, altura + (sobrePonte(e.x,e.z) ? 0.066 : 0.026), e.z);
 
@@ -406,9 +407,7 @@ export async function personagens(cena, sombra) {
       }
 
       const sumindo = e.area && !e.vida && e.tempoMorte > 2.1;
-      // O piso de terra usa transparência para misturar as bordas. Desenhar
-      // depois dele evita que a trilha cubra o corpo do constructo.
-      v.sprite.material.transparent = true;
+      v.sprite.material.depthWrite = e.vida > 0;
       v.sprite.material.opacity = sumindo ? Math.max(0, (2.8-e.tempoMorte)/0.7) : 1;
       v.sprite.position.y = e.vida > 0 && e.andando ? Math.abs(Math.sin(t * 7.5)) * 0.08 : 0;
       v.sprite.material.rotation = 0;

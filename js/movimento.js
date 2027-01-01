@@ -1,5 +1,5 @@
 import { areaOgum, dentroDaArena, atalhoOgum, estruturasOgum, margemOgum, portaoChefe, sobCarga } from './ogum.js';
-import { arvore, cancela, construcoes, distancia, distanciaBorda, distanciaEstrada, praca, regiaoEm, regioes, sobrePonte } from './mapa.js';
+import { arvore, cancela, construcoes, distancia, distanciaBorda, distanciaEstrada, postesHub, praca, regiaoEm, regioes, sobrePonte } from './mapa.js';
 
 export function bloqueado(portao, poderes) {
   return !poderes.includes(portao.poder);
@@ -30,6 +30,7 @@ export function livre(p, poderes = [], desbloqueios = []) {
     return lateral <= (z < -9 && z > -21 ? 5.5 : 3.1);
   }
   if (distancia(p, praca) < 1.17 || distancia(p, arvore) < 2.22) return false;
+  if (postesHub.some(o => distancia(p,o) < 0.5)) return false;
   if (construcoes.some(c => distanciaBorda(p, c) < 0.32)) return false;
   if ((x / 10.8)**2 + (z / 12.2)**2 <= 1) return true;
   // Os caminhos terminam diante dos portais. A travessia exige uma ação explícita.
@@ -48,8 +49,28 @@ export function deslocar(posicao, dx, dz, poderes, desbloqueios = posicao.desblo
   }
   const passos = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.2));
   for (let i = 0; i < passos; i++) {
-    if (permitido(p.x + dx / passos, p.z)) p.x += dx / passos;
-    if (permitido(p.x, p.z + dz / passos)) p.z += dz / passos;
+    const u = dx/passos, v = dz/passos;
+    if (permitido(p.x+u,p.z+v)) {
+      p.x += u;
+      p.z += v;
+      continue;
+    }
+    // Projeta o passo sobre a lateral da parede, inclusive em prédios girados.
+    const casa = construcoes.find(c => distanciaBorda({ x:p.x+u, z:p.z+v },c) < 0.32);
+    if (casa) {
+      const c = Math.cos(casa.angulo), s = Math.sin(casa.angulo);
+      const x = p.x-casa.x, z = p.z-casa.z;
+      const lateral = Math.abs(x*c-z*s)-casa.largura/2 > Math.abs(x*s+z*c)-casa.fundo/2;
+      const tx = lateral ? s : c, tz = lateral ? c : -s;
+      const passo = u*tx+v*tz;
+      if (permitido(p.x+tx*passo,p.z+tz*passo)) {
+        p.x += tx*passo;
+        p.z += tz*passo;
+        continue;
+      }
+    }
+    if (permitido(p.x+u,p.z)) p.x += u;
+    if (permitido(p.x,p.z+v)) p.z += v;
   }
   return p;
 }

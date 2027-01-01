@@ -8,6 +8,9 @@ export const loja = { x: 8.35, z: 0.35, largura: 4.45, fundo: 3.7, angulo: -0.35
 export const lotes = [-1, 1].map(s => ({
   x: s * 5.55, z: 7.35, largura: 4.4, fundo: 3.15, angulo: -s * 0.38,
 }));
+export const postesHub = [-1,1].flatMap(s =>
+  [[4.65,-2.1],[3.38,4.35],[9.45,6.4],[2.1,12.6],[8.9,-6.25]]
+    .map(([x,z]) => ({ x:s*x, z })));
 export const construcoes = [forja, loja, ...lotes];
 
 export function distancia(a, b) {

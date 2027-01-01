@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { aberta, regioes } from './mapa.js';
+import { aberta, postesHub, regioes } from './mapa.js';
 import { construtor } from './geometria.js';
 import { montarPraca } from './praca.js';
 import { arvoreDoFundo, mata } from './mata.js';
@@ -25,12 +25,12 @@ function iluminarCaminhos(g) {
     cena.add(halo);
   }
   arvoreDoFundo(g, lanterna);
+  for (const { x,z } of postesHub) {
+    por('tronco', m.casca, [x,0.93,z], [0.18,1.92,0.18]);
+    por('tronco', m.pedra, [x,0.26,z], [0.44,0.57,0.44]);
+    lanterna(x,2.14,z);
+  }
   for (const s of [-1,1]) {
-    for (const [x,z] of [[4.65,-2.1],[3.38,4.35],[9.45,6.4],[2.1,12.6],[8.9,-6.25]]) {
-      por('tronco', m.casca, [s*x,0.93,z], [0.18,1.92,0.18]);
-      por('tronco', m.pedra, [s*x,0.26,z], [0.44,0.57,0.44]);
-      lanterna(s*x,2.14,z);
-    }
     const luz = new T.PointLight(0xff882a, 8, 5.6);
     luz.position.set(2.2*s, 2.25, -5.8);
     cena.add(luz);

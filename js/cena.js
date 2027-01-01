@@ -1,3 +1,4 @@
+import { suavizarOclusao } from './profundidade.js';
 import { visuaisPuzzles } from './visual-puzzles.js';
 import { alturaOgum } from './ogum.js';
 import { marcosOgum } from './marcos-ogum.js';
@@ -118,6 +119,8 @@ export async function criarCena(leve) {
   const cena = new T.Scene();
   const sol = iluminar(cena, leve);
   const m = await materiais(cena);
+  const pe = { value: new T.Vector3() };
+  for (const mat of Object.values(m)) suavizarOclusao(mat, pe);
   const clareira = new T.Group(), estrada = new T.Group(), ogum = new T.Group();
   cena.add(clareira, estrada, ogum);
   const g = construtor(clareira, m);
@@ -149,6 +152,7 @@ export async function criarCena(leve) {
     estrada.visible = !!fase && fase !== regioes[0];
     ogum.visible = fase === regioes[0];
     planoAtores.position.y = ogum.visible ? alturaOgum(jogo.z) : 0;
+    pe.value.set(jogo.x, planoAtores.position.y, jogo.z);
     if (ogum.visible) {
       const loteNovo = paisagem(jogo.z);
       const mudouPortao = marcos(jogo);
