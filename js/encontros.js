@@ -72,8 +72,10 @@ export function atualizarEncontros(jogo) {
 export function anterioresAoCheckpoint(jogo) {
   const ponto = areaOgum(jogo);
   const anteriores = areasOgum.slice(0,areasOgum.indexOf(ponto)).map(a => a.id);
+  const inimigos = jogo.inimigos.filter(e => anteriores.includes(e.area));
   return {
+    correnteSolta: inimigos.find(e => e.corrente && e.vida)?.corrente ?? null,
     ondas: Object.fromEntries(Object.entries(jogo.ondas).filter(([id]) => anteriores.includes(id))),
-    inimigos: jogo.inimigos.filter(e => anteriores.includes(e.area)),
+    inimigos,
   };
 }

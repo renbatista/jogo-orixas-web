@@ -10,7 +10,7 @@ Renan aprovou o plano em 31/12/2026. A meta para a primeira travessia completa �
 | 2. Estrada dos trilhos | Trilhos enterrados, vagão tombado e bordas de mata. |
 | 3. Roça sem ferramentas | Canteiros, cercas, reserva para o NPC e primeiro checkpoint. |
 | 4. Pátio das ferramentas possuídas | Portão principal aberto, corrente e contrapeso. O portão lateral fecha o atalho de volta à roça até existir o desbloqueio `atalho-ogum`. |
-| 5. Forja apagada | Antiga forja, carvão, espaço para o fole e segundo checkpoint. |
+| 5. Forja apagada | Antiga forja, carvão, fole e segundo checkpoint. |
 | 6. Ramal das correntes | Trilhos estreitos, correntes suspensas e recinto do mini-chefe. |
 | 7. Estrada alta | Subida, suporte de carga e terceiro checkpoint diante do portão selado. |
 
@@ -24,7 +24,7 @@ A conexão restaurada libera a loja no hub e a saída para Oxóssi. A espada e o
 
 1. **Entregue** — Mapa, colisões, atalho, checkpoints e retorno.
 2. **Entregue** — Encontros.
-3. Puzzles de corte.
+3. **Entregue** — Puzzles de corte.
 4. Chefe em três fases.
 5. NPC e recompensas.
 6. Balanceamento com cronômetro.
@@ -48,9 +48,9 @@ As três manifestações representam a corrupção. Os valores abaixo são os pa
 **Visual provisório.** O menor usa as folhas do Constructo Maior com 2,2 m de corpo e ferrugem clara. O autômato usa as mesmas folhas com 3,8 m e tom escuro de fuligem. Os arquivos, alturas e tons estão em `aparencias` em [js/sprites.js](../js/sprites.js). O mini-chefe mantém os 3,35 m do Constructo Maior e tem barra própria no HUD.
 
 - **Trilhos.** O segundo menor desperta quando o primeiro cai ou o jogador passa 6 m além da origem do primeiro. Se os dois sobreviverem, só o do lado atual persegue.
-- **Pátio.** A primeira onda tem dois menores, a segunda tem três e a última reúne dois menores e um autômato. Os portões principais reabrem ao fim das três ondas. A corrente lateral segue fechada.
+- **Pátio.** A primeira onda tem dois menores, a segunda tem três e a última reúne dois menores e um autômato. Os portões principais reabrem ao fim das três ondas. Depois da luta, a corrente tensa libera o atalho ao ser cortada.
 - **Ramal.** Os portões da arena fecham até a derrota do Constructo Maior.
-- **Estrada alta.** Dois menores e um autômato guardam a carga. Os suportes continuam sólidos. A carga e as correntes ainda não têm mecânica de corte.
+- **Estrada alta.** Dois menores e um autômato guardam a carga. Um suporte rachado permite derrubar a carga sobre o grupo.
 
 Os inimigos perseguem até 14 m dentro da própria área. O círculo externo marca o alcance do golpe. Quando o círculo interno o alcança, o ataque se resolve. Cancela, roça e forja ficam livres de inimigos.
 
@@ -59,3 +59,14 @@ Os inimigos perseguem até 14 m dentro da própria área. O círculo externo mar
 Durante a visita, derrotados permanecem abatidos. A morte reinicia os encontros comuns a partir da área do checkpoint, inclusive. Sem checkpoint, o retorno é à entrada. As áreas anteriores conservam o progresso daquela visita.
 
 Ao sair para o hub e reentrar, ou recarregar a página, os encontros comuns reiniciam. A derrota do mini-chefe é permanente na partida e fica em `miniChefeOgumDerrotado` no save v3. Somente o booleano verdadeiro registra a vitória. Um save anterior sem esse campo continua válido. Inimigos não dão itens ou moeda e não restauram a conexão com Ogum.
+
+## Fatia 3 — Puzzles de corte
+
+A espada verifica distância e direção no instante do impacto, depois do avanço do corpo. Cada ato pode atingir os inimigos no arco e um único objeto cortável, o mais próximo. O botão de ação, Espaço e J continuam equivalentes.
+
+- **Pátio.** Após a terceira onda, a corrente esticada fica imóvel na polia ligada ao contrapeso e ao portão lateral. As outras têm folga e balançam. Um erro libera um menor sem fechar a arena. A corrente se refaz depois da luta. O acerto grava `atalho-ogum` em `desbloqueios`.
+- **Forja.** Carregar carvão reduz a velocidade para 58% e impede ataques. O carvão cai ao sofrer dano e volta à pilha se o jogador sair da área com ele. A entrega é automática. Depois do corte da trava, cada bombeada acrescenta 22 pontos e o fole perde 10 por segundo. Manter de 35 a 85 por três segundos junto ao fole reacende a forja. Sair da faixa zera apenas o tempo contínuo. Com a forja acesa, o checkpoint mantém a vida cheia durante toda a permanência nele. O ferro temperado fica para a fatia 5.
+- **Ramal.** As três correntes param brevemente nos extremos. O contato empurra e tira até 6 pontos de vida, preservando o último ponto. Só o Ato 3 alcança o elo alto. Também é possível atravessar nos intervalos, em ambos os sentidos.
+- **Estrada alta.** A carga esmaga os inimigos sob ela ao tocar o chão. Vira cobertura sólida com passagem pelos dois lados, inclusive após morrer. Volta ao alto quando os encontros comuns são recriados numa nova visita ou recarga.
+
+O save v3 guarda em `puzzlesOgum` a etapa da forja (0 fria, 1 carvão entregue, 2 fole livre, 3 reacendida) e os identificadores das armadilhas cortadas. As etapas concluídas, os cortes permanentes e o atalho sobrevivem à morte, à saída e à recarga. O transporte em andamento e a pressão do fole são temporários. Partidas antigas sem esses campos começam com a forja fria e as armadilhas ativas. O caminho principal continua acessível sem resolver os puzzles. O portão do chefe permanece selado.
