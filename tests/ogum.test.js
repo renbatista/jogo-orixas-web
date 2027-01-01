@@ -1,3 +1,4 @@
+import { anguloCorrente, pendulos } from '../js/perigos-ogum.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { criarConstructos, ferir, vidaMaxima } from '../js/combate.js';
@@ -26,6 +27,14 @@ function caminhar(j, alvo) {
   const v = { x: (alvo.x-j.x)/d, z: (alvo.z-j.z)/d };
   const n = Math.ceil(d/0.27);
   for (let i=0; i<n; i++) {
+    // Antes de cada pêndulo, espere uma janela para cruzar pelo eixo nos dois sentidos.
+    for (const a of pendulos) {
+      const falta = (a.z-j.z)*v.z;
+      if (falta > 2 || falta <= 1.73) continue;
+      let espera = 0;
+      while (Math.abs(anguloCorrente(j.tempoOgum + falta/5.4)) < 0.78 && espera++ < 32)
+        atualizarJogo(j, parado, false, 0.05);
+    }
     atualizarJogo(j, v, false, d/n/5.4);
     // Isola a medição de caminhada. A suíte de encontros testa os golpes reais.
     for (const e of j.inimigos) e.vida = 0;

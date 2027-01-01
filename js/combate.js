@@ -1,5 +1,5 @@
 import { soltarCarvao } from './puzzles-ogum.js';
-import { cortarCenario, noArco } from './cortes.js';
+import { alvoDoCorte, cortarCenario, noArco } from './cortes.js';
 import { criarInimigo, padrao } from './inimigos.js';
 import { areaOgum, retornoOgum } from './ogum.js';
 import { distancia, inicio, regiaoEm, regioes } from './mapa.js';
@@ -71,6 +71,8 @@ function iniciarAto(jogo, numAto) {
   jogo.golpe = cfg.duracao;
   jogo.espera = 0;
 
+  // A mira não deve virar de costas para o suporte ao atrair inimigos.
+  if (alvoDoCorte(jogo,cfg)) return;
   // Assistência suave de mira para o constructo vivo mais próximo dentro do alcance estendido.
   const candidatos = jogo.inimigos
     .filter(e => e.vida > 0 && mesmaArea(jogo,e) && distancia(jogo, e) <= cfg.alcance + 1.1)
@@ -80,6 +82,10 @@ function iniciarAto(jogo, numAto) {
     const dir = normalizar(alvo.x - jogo.x, alvo.z - jogo.z);
     if (dir) jogo.frente = dir;
   }
+}
+
+function moverInimigo(jogo, e, dx, dz) {
+  return deslocar(e, dx, dz, jogo.poderes, jogo.desbloqueios, jogo.cargaCaida);
 }
 
 export function atacar(jogo) {
@@ -120,7 +126,7 @@ export function atacar(jogo) {
     e.impacto = 0.25;
     e.flashBranco = 0.12;
     const recuo = 0.86 / (distancia(jogo, e) || 1);
-    Object.assign(e, deslocar(e, (e.x - jogo.x) * recuo, (e.z - jogo.z) * recuo, jogo.poderes));
+    Object.assign(e, moverInimigo(jogo, e, (e.x - jogo.x) * recuo, (e.z - jogo.z) * recuo));
     jogo.eventos?.push({ tipo: 'acerto', x: e.x, z: e.z, ato: 0, dano: 20, morreu: e.vida === 0 });
   }
   return true;
@@ -150,7 +156,7 @@ function aplicarImpactoAto(jogo, cfg) {
     e.flashBranco = 0.16;
 
     const dirEmp = normalizar(dx, dz) ?? jogo.frente;
-    Object.assign(e, deslocar(e, dirEmp.x * cfg.empurrao, dirEmp.z * cfg.empurrao, jogo.poderes));
+    Object.assign(e, moverInimigo(jogo, e, dirEmp.x * cfg.empurrao, dirEmp.z * cfg.empurrao));
 
     const morreu = e.vida === 0;
     if (morreu) e.tempoMorte = 0;
@@ -284,7 +290,7 @@ export function combater(jogo, dt, direcao = null) {
       const passo = Math.min(1, dt * cfg.velocidade / longe);
       const dx = (alvo.x - e.x) * passo;
       const dz = (alvo.z - e.z) * passo;
-      const destino = deslocar(e, dx, dz, jogo.poderes);
+      const destino = moverInimigo(jogo, e, dx, dz);
       const andou = distancia(destino, e);
       e.andando = andou > 0;
       if (andou > 0) {

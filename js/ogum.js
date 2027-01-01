@@ -100,7 +100,7 @@ export const estruturasOgum = [
   base('contrapeso', 75, -185, 2.4, 2.6),
   base('forja', 72, -242, 8.6, 8.2),
   base('carvao', 88, -241, 5, 5),
-  ...[270, 278, 295, 304, 373].flatMap(d => {
+  ...[270, 278, 295, 304, 330, 373].flatMap(d => {
     const { x } = perfil(-d);
     const deslocamento = d === 373 ? 5.5 : 2.35;
     return [-1, 1].map(s => base('pilar', x+s*deslocamento, -d, 0.66, 0.7));
@@ -162,4 +162,11 @@ export function progressoOgum(dados) {
     etapaForja: Number.isInteger(etapa) && etapa >= 0 && etapa <= 3 ? etapa : 0,
     armadilhasCortadas: armadilhasOgum.map(a => a.id).filter(id => Array.isArray(ids) && ids.includes(id)),
   };
+}
+
+const [cargaX,cargaZ] = areasOgum.find(a => a.id === 'alta').reservas.carga;
+export const carga = base('carga', cargaX, cargaZ, 5.2, 3);
+export function sobCarga(p) {
+  return Math.abs(p.x-carga.x) < carga.largura/2+0.32 &&
+    Math.abs(p.z-carga.z) < carga.fundo/2+0.32;
 }

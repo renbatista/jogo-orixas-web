@@ -3,7 +3,7 @@ import { construtor } from './geometria.js';
 import { marcoApagado } from './estruturas.js';
 import { folhagem } from './mata.js';
 import {
-  alturaOgum, arenaOgum, arenasOgum, areasOgum, atalhoOgum, checkpoints, estruturasOgum, portaoChefe,
+  alturaOgum, armadilhasOgum, arenaOgum, arenasOgum, areasOgum, atalhoOgum, checkpoints, estruturasOgum, portaoChefe,
 } from './ogum.js';
 
 const azul = 0x12355b, verde = 0x1e6b4f, ferro = 0x8a8f98, ferrugem = 0x8a3b1e;
@@ -158,13 +158,10 @@ function ramal(g) {
     if (!par) continue;
     const meio = (x+par.x)/2;
     por('bloco',m.madeira,[meio,y+h,z],[par.x-x+1.2,0.51,0.6]);
+    if (armadilhasOgum.some(a => a.z === z)) continue;
     for (const s of lados) {
-      corrente(g,meio+s*1.76,y+h-0.28,z+0.22,h===6 ? 10 : 18);
-      if (h===6) estandarte(g,meio+s*5.5,y+h-1.66,z+0.38,s<0 ? azul : verde);
-    }
-    if (h===6) {
-      por('bloco',m.madeira,[meio,y+4.21,z],[4.3,0.2,1.65]);
-      for (let i = -1; i <= 1; i++) por('bloco',m.madeira,[meio+i*1.1,y+4.8,z],[1,1,1]);
+      if (h === 6) estandarte(g,meio+s*5.5,y+h-1.66,z+0.38,s<0 ? azul : verde);
+      else corrente(g,meio+s*1.76,y+h-0.28,z+0.22,18);
     }
   }
 }

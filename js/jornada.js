@@ -1,3 +1,4 @@
+import { atualizarPerigos, dicaPerigo, pendulos, suporte } from './perigos-ogum.js';
 import { acaoForja, atualizarOficina, avisar, cortaveisOgum, usarForja } from './puzzles-ogum.js';
 import { anterioresAoCheckpoint, atualizarEncontros } from './encontros.js';
 import { progressoOgum, areaOgum, checkpoints, mirante, pertoDoPortao } from './ogum.js';
@@ -16,7 +17,8 @@ export function iniciarJornada(salvo) {
   const fase = regiaoEm(estado);
   const jogo = {
     miniChefeOgumDerrotado: false, nivelEspada: 1, desbloqueios: [], ...estado,
-    puzzlesOgum: progressoOgum(estado.puzzlesOgum), cortaveis: fase === regioes[0] ? cortaveisOgum : [],
+    puzzlesOgum: progressoOgum(estado.puzzlesOgum), cortaveis: fase === regioes[0] ? [...cortaveisOgum, ...pendulos, suporte] : [],
+    tempoOgum: 0, quedaCarga: 0, cargaCaida: false,
     correnteSolta: null, carregandoCarvao: false, carvaoCaido: null, folego: 0, tempoFole: 0,
     ondas: {}, arena: null, inimigos: habitantes(fase, estado.conexoes),
     frente: { x: 0, z: -1 },
@@ -108,6 +110,7 @@ function verificarCheckpoint(jogo) {
 }
 
 export function atualizarJogo(jogo, direcao, acao, dt) {
+  const zAnterior = jogo.z;
   jogo.tempoMensagem = Math.max(0, jogo.tempoMensagem - dt);
   const fase = regiaoEm(jogo);
   if (!fase) {
@@ -139,6 +142,7 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
     combater(jogo, dt, direcao);
     if (caido && !jogo.retorno) {
       const manter = visita && anterioresAoCheckpoint({ ...jogo, inimigos: visita });
+      if (manter) manter.cargaCaida = jogo.cargaCaida || jogo.quedaCarga > 0;
       viajar(jogo, jogo);
       if (manter) Object.assign(jogo, manter);
       return;
@@ -162,6 +166,7 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
     atualizarEncontros(jogo);
     verificarCheckpoint(jogo);
     atualizarOficina(jogo, dt);
+    atualizarPerigos(jogo, dt, zAnterior);
   } else if (fase && !jogo.conexoes.includes(fase.id) && jogo.inimigos.some(e => !e.vida)) {
     restaurar(jogo, fase);
   }
@@ -195,6 +200,8 @@ export function orientacao(jogo, toque) {
     if (jogo.inimigos.some(e => e.area === area && e.tipo === 'automato' && e.preparo > 0)) {
       return 'Golpe pesado · Saia do círculo';
     }
+    const dica = dicaPerigo(jogo);
+    if (dica) return dica;
   }
   if (!jogo.caminhou) return toque ? 'Arraste o controle para caminhar' : 'Use WASD ou as setas para caminhar';
   if (!jogo.poderes.includes('corte') && distancia(jogo, cancela) < 2.2) {

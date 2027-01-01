@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { construtor } from './geometria.js';
-import { atalhoOgum } from './ogum.js';
+import { anguloCorrente, comprimento, duracaoQueda, pendulos, suporte } from './perigos-ogum.js';
+import { alturaOgum, atalhoOgum, carga } from './ogum.js';
 import { boca, correntesPatio, fole, patioLivre } from './puzzles-ogum.js';
 
 function grupo(cena, m, criar) {
@@ -115,11 +116,77 @@ function montarOficina(cena,m) {
   };
 }
 
+function montarRamal(cena,m) {
+  const correntes = pendulos.map(a => {
+    const fio = pendente(cena,m,16,3);
+    fio.position.set(a.x,4.12,a.z);
+    grupo(fio,m,({ por }) => {
+      por('rocha',m.ferro,[0,-comprimento,0],[1.17,1.15,1.17],0xce7556);
+      por('elo',m.ferro,[0,-comprimento,0],[1.22,1.22,1.15],0xffb373,[Math.PI/2,0,0]);
+    });
+    return fio;
+  });
+  return jogo => {
+    let mudou = false;
+    const angulo = anguloCorrente(jogo.tempoOgum);
+    correntes.forEach((fio,i) => {
+      const ativa = pendulos[i].disponivel(jogo);
+      if (ativa !== fio.visible) mudou = true;
+      fio.visible = ativa;
+      fio.rotation.z = angulo;
+    });
+    return mudou;
+  };
+}
+
+function montarCarga(cena,m) {
+  const { x,z,largura,fundo } = carga;
+  const y = alturaOgum(z);
+  const trava = grupo(cena,m,({ por }) => {
+    por('bloco',m.ferro,[suporte.x,y+1.52,z],[0.78,2.25,0.78],0xb15632);
+    // A fratura atravessa a face da braçadeira, junto ao elo do tirante.
+    for (let i=0; i<4; i++) {
+      por('bloco',m.luz,[suporte.x+(i%2-0.5)*0.08,y+0.66+i*0.38,z+0.41],
+        [0.085,0.52,0.065],0xffba60,[0,0,i%2 ? 0.68 : -0.68]);
+    }
+    por('elo',m.luz,[suporte.x,y+2.31,z+0.42],[0.48,0.57,0.44]);
+    for (const s of [-1,1]) {
+      for (let i=0; i<9; i++) por('elo',m.ferro,[x+s*2.21,y+5.75-i*0.2,z],
+        [0.32,0.37,0.32],0xffffff,[0,i%2,0]);
+    }
+  });
+  const palete = grupo(cena,m,({ por,escurecer }) => {
+    por('bloco',m.madeira,[0,0.16,0],[largura,0.32,fundo]);
+    for (const i of [-1,0,1]) {
+      const u = i*1.47;
+      por('bloco',m.madeira,[u,1,0],[1.41,1.4,2.84],0xd28e59);
+      for (const s of [-1,1]) {
+        por('bloco',m.ferro,[u+s*0.49,1,0],[0.12,1.46,2.89]);
+        por('bloco',m.madeira,[u,1,s*1.45],[0.16,1.83,0.08],0xffc180,[0,0,s*0.77]);
+      }
+    }
+    escurecer(0,0,7.4,4.6);
+  });
+  palete.position.set(x,y+4,z);
+  return jogo => {
+    const suspensa = suporte.disponivel(jogo);
+    const mudou = trava.visible !== suspensa || (jogo.cargaCaida && palete.position.y !== y);
+    trava.visible = suspensa;
+    const t = suspensa ? 0 : 1-jogo.quedaCarga/duracaoQueda;
+    palete.position.y = y+4*(1-t*t);
+    palete.rotation.x = Math.atan(1/7)*t;
+    return mudou;
+  };
+}
+
 export function visuaisPuzzles(cena,m) {
   const patio = montarPatio(cena,m);
   const oficina = montarOficina(cena,m);
+  const ramal = montarRamal(cena,m);
+  const alta = montarCarga(cena,m);
   return (jogo,t) => {
-    const mudou = patio(jogo,t);
-    return oficina(jogo,t) || mudou;
+    const a = patio(jogo,t), b = oficina(jogo,t);
+    const c = ramal(jogo), d = alta(jogo);
+    return a || b || c || d;
   };
 }

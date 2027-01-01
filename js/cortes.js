@@ -9,12 +9,17 @@ export function noArco(jogo, alvo, ato) {
 }
 
 // Um único objeto por impacto evita acionar duas correntes vizinhas sem querer.
-export function cortarCenario(jogo, ato) {
+export function alvoDoCorte(jogo, ato) {
   let alvo;
   for (const obj of jogo.cortaveis) {
     if (ato.ato < obj.atoMinimo || !noArco(jogo,obj,ato) || !obj.disponivel(jogo,obj)) continue;
     if (!alvo || distancia(jogo,obj) < distancia(jogo,alvo)) alvo = obj;
   }
+  return alvo;
+}
+
+export function cortarCenario(jogo, ato) {
+  const alvo = alvoDoCorte(jogo,ato);
   if (!alvo) return false;
   alvo.cortar(jogo,alvo);
   return true;
