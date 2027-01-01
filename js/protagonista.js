@@ -5,6 +5,13 @@ export const ANCORA_Y = 146;
 export const ALTURA_CORPO_PX = 92;
 export const DURACAO_RETORNO = 1.65;
 
+const GUARDA = [0,1,2,3,2,1];
+const QUADRO_GUARDA_MS = 190;
+const CICLO_GUARDA_MS = GUARDA.length * QUADRO_GUARDA_MS;
+const POSE_FINAL_MS = [0,120,120,160];
+const RESPIRACAO_Y = 0.008;
+const ELEVACAO_REPOUSO = 0.01;
+
 export const BASE_SPRITES = './assets/sprites/personagens/';
 
 export const folhas = {
@@ -91,11 +98,11 @@ export function direcao4({ x, z }) {
 }
 
 // 5 linhas desenhadas (south, southeast, east, northeast, north) + espelho horizontal (northwest, west, southwest).
-export function resolver5Dir(frente) {
+export function resolver5Dir(frente, saida = {}) {
   const d8 = direcao8(frente);
-  return d8 <= 4
-    ? { linha: d8, espelho: false }
-    : { linha: 8 - d8, espelho: true };
+  saida.linha = d8 <= 4 ? d8 : 8 - d8;
+  saida.espelho = d8 > 4;
+  return saida;
 }
 
 export function quadroLocalNoAto(cfg, tempoAto) {
@@ -108,63 +115,67 @@ export function quadroLocalNoAto(cfg, tempoAto) {
   return cfg.temposMs.length - 1;
 }
 
-export function pose(jogo, t, passo) {
-  const armado = jogo.poderes.includes('corte');
+export function fimPoseMs(cfg) {
+  return cfg.temposMs[0] + cfg.temposMs[1] + cfg.temposMs[2] + POSE_FINAL_MS[cfg.ato];
+}
 
+export function respirar(corpo, t) {
+  const onda = -Math.cos(t * 1000 * 2 * Math.PI / CICLO_GUARDA_MS);
+  corpo.escalaY = 1 + RESPIRACAO_Y * onda;
+  corpo.y = ELEVACAO_REPOUSO * (1 + onda) / 2;
+}
+
+function definir(saida, folha, quadro, linha = 0, espelho = false) {
+  saida.folha = folha;
+  saida.quadro = quadro;
+  saida.linha = linha;
+  saida.espelho = espelho;
+  return saida;
+}
+
+function guarda(saida, frente, t) {
+  const indice = Math.floor(t * 1000 / QUADRO_GUARDA_MS) % GUARDA.length;
+  return definir(saida, 'guarda', GUARDA[indice], direcao4(frente));
+}
+
+// O renderizador reutiliza a saída. A pose não decide quando o ato termina.
+export function pose(jogo, t, passo, saida = {}) {
+  const armado = jogo.poderes.includes('corte');
+  const frente = jogo.frente;
   if (jogo.retorno > 0) {
     const progresso = Math.max(0, Math.min(1, 1 - jogo.retorno / DURACAO_RETORNO));
-    const quadro = Math.min(5, Math.floor(progresso * 8.5));
-    return { folha: 'quedaMorte', quadro, linha: 0, espelho: jogo.frente.x < 0 };
+    return definir(saida, 'quedaMorte', Math.min(5, Math.floor(progresso * 8.5)), 0, frente.x < 0);
   }
 
-  const atacandoAto = armado && jogo.ato > 0;
-  const atacandoLegado = armado && !jogo.ato && jogo.golpe > 0;
-  const atacandoDesarmado = !armado && jogo.golpe > 0;
-
-  if (atacandoAto) {
+  if (armado && jogo.ato > 0) {
     const cfg = ATOS[jogo.ato];
-    const qLocal = quadroLocalNoAto(cfg, Math.min(jogo.tempoAto ?? 0, cfg.duracao - 0.001));
-    const { linha, espelho } = resolver5Dir(jogo.frente);
-    return { folha: 'combo', quadro: cfg.quadrosBase + qLocal, linha, espelho };
+    const tempo = jogo.tempoAto ?? 0;
+    if (tempo * 1000 >= fimPoseMs(cfg)) return guarda(saida, frente, t);
+    definir(saida, 'combo', cfg.quadrosBase + quadroLocalNoAto(cfg,tempo));
+    return resolver5Dir(frente,saida);
   }
 
-  if (atacandoLegado) {
+  if (armado && jogo.golpe > 0) {
     const ms = tempoCombo(jogo.golpe);
-    const quadro = Math.max(0, inicioQuadro.findLastIndex(inicio => inicio <= ms));
-    const { linha, espelho } = resolver5Dir(jogo.frente);
-    return { folha: 'combo', quadro, linha, espelho };
+    let quadro = inicioQuadro.length - 1;
+    while (quadro > 0 && inicioQuadro[quadro] > ms) quadro--;
+    const cfg = ATOS[1 + Math.floor(quadro/4)];
+    if (ms - inicioQuadro[cfg.quadrosBase] >= fimPoseMs(cfg)) return guarda(saida, frente, t);
+    definir(saida,'combo',quadro);
+    return resolver5Dir(frente,saida);
   }
 
   const danoAtivo = (jogo.danoVisual ?? 0) > 0 || (jogo.invulneravel > 0.56 && jogo.vida > 0 && jogo.vida < 100);
-  if (armado && danoAtivo) {
-    return { folha: 'dano', quadro: direcao4(jogo.frente), linha: 0, espelho: false };
-  }
+  if (armado && danoAtivo) return definir(saida, 'dano', direcao4(frente));
 
-  if (atacandoDesarmado) {
-    const d4 = direcao4(jogo.frente);
-    const espelho = d4 === 3;
-    const linha = espelho ? 1 : d4;
-    return { folha: 'desarmadoAndando', quadro: jogo.golpe > 0.14 ? 2 : 3, linha, espelho };
-  }
-
-  const andando = passo > 0;
-  if (andando) {
-    const quadro = Math.floor(passo) % 6;
+  if (passo > 0 || (!armado && jogo.golpe > 0)) {
+    const quadro = jogo.golpe > 0 ? (jogo.golpe > 0.14 ? 2 : 3) : Math.floor(passo) % 6;
     if (armado) {
-      const { linha, espelho } = resolver5Dir(jogo.frente);
-      return { folha: 'andando', quadro, linha, espelho };
+      definir(saida, 'andando', quadro);
+      return resolver5Dir(frente,saida);
     }
-    const d4 = direcao4(jogo.frente);
-    const espelho = d4 === 3;
-    const linha = espelho ? 1 : d4;
-    return { folha: 'desarmadoAndando', quadro, linha, espelho };
+    const d4 = direcao4(frente);
+    return definir(saida, 'desarmadoAndando', quadro, d4 === 3 ? 1 : d4, d4 === 3);
   }
-
-  if (armado) {
-    const ms = (t * 1000) % 1230;
-    const quadro = ms < 570 ? 0 : ms < 650 ? 1 : ms < 1150 ? 2 : 3;
-    return { folha: 'guarda', quadro, linha: direcao4(jogo.frente), espelho: false };
-  }
-
-  return { folha: 'desarmadoParado', quadro: direcao4(jogo.frente), linha: 0, espelho: false };
+  return armado ? guarda(saida, frente, t) : definir(saida, 'desarmadoParado', direcao4(frente));
 }

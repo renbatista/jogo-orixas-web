@@ -13,7 +13,7 @@ import {
   CELULA_PX,
   direcao4,
   folhas,
-  pose,
+  pose, respirar,
 } from './protagonista.js';
 
 // Protagonista grande estilo Chrono Trigger / Trials of Mana: corpo ~2.55 m, célula 160×160 => ~4.43 m.
@@ -260,6 +260,8 @@ export async function personagens(cena, sombra) {
   grupo.add(spriteArcoX, spriteArco);
 
   const particulas = criarSistemaParticulas(cena);
+  const quadroAtual = {};
+  const corpo = { y:0, escalaY:1 };
   let passo = 0;
 
   function criarVisualFerreiro(e) {
@@ -344,7 +346,12 @@ export async function personagens(cena, sombra) {
     const { x, z, frente } = jogo;
     grupo.position.set(x, sobrePonte(x, z) ? 0.06 : 0.025, z);
     passo = caminhada > 0.0005 && !jogo.golpe && !jogo.ato && !jogo.retorno ? passo + caminhada * 1.85 : 0;
-    const { folha, quadro, linha, espelho } = pose(jogo, t, passo);
+    const { folha, quadro, linha, espelho } = pose(jogo, t, passo, quadroAtual);
+    corpo.y = 0;
+    corpo.escalaY = 1;
+    if (folha === 'guarda' || folha === 'desarmadoParado') respirar(corpo,t);
+    sprite.position.y = corpo.y;
+    sprite.scale.y = ESCALA_CELULA * corpo.escalaY;
     const ref = mapas[folha];
     if (sprite.material.map !== ref.mapa) {
       sprite.material.map = ref.mapa;

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { atacar, combater, ferir } from '../js/combate.js';
 import { iniciarJornada, atualizarJogo } from '../js/jornada.js';
 import { praca, regioes } from '../js/mapa.js';
-import { ATOS, CELULA_PX, duracaoCombo, folhas, pose, resolver5Dir } from '../js/protagonista.js';
+import { ATOS, CELULA_PX, duracaoCombo, folhas, pose, respirar, resolver5Dir } from '../js/protagonista.js';
 
 test('as folhas definitivas do protagonista têm células de 160 × 160 px em RGBA', () => {
   for (const [arquivo, colunas, linhas] of Object.values(folhas)) {
@@ -45,7 +45,7 @@ test('pegar a espada durante um empurrão inicia a guarda sem disparar cortes', 
   atualizarJogo(j, { x: 0, z: 0 }, true, 0.05);
   assert.equal(j.golpe, 0);
   assert.equal(j.ato, 0);
-  assert.deepEqual([0, 0.6, 0.7, 1.2, 1.24].map(t => pose(j, t, 0).quadro), [0, 1, 2, 3, 0]);
+  assert.deepEqual([0, 0.19, 0.38, 0.57, 0.76, 0.95, 1.14].map(t => pose(j, t, 0).quadro), [0, 1, 2, 3, 2, 1, 0]);
   assert.equal(pose(j, 0, 0).folha, 'guarda');
 });
 
@@ -60,35 +60,22 @@ test('combo usa 12 quadros nas 8 direções com espelho, sem mudar de folha ao r
     const esperado = resolver5Dir(j.frente);
     const quadros = new Set();
 
-    atacar(j); // Ato 1
+    atacar(j);
     ferir(j, 10);
-    for (let i = 0; i < 12; i++) {
-      const p = pose(j, 0, 0.2);
-      assert.equal(p.folha, 'combo');
-      assert.equal(p.linha, esperado.linha);
-      assert.equal(p.espelho, esperado.espelho);
-      quadros.add(p.quadro);
-      if (i === 10) atacar(j); // encadeia Ato 2 após completar os 4 quadros do Ato 1
-      combater(j, 0.05);
-    }
-
-    for (let i = 0; i < 12; i++) {
-      const p = pose(j, 0, 0.2);
-      assert.equal(p.folha, 'combo');
-      assert.equal(p.linha, esperado.linha);
-      assert.equal(p.espelho, esperado.espelho);
-      quadros.add(p.quadro);
-      if (i === 10) atacar(j); // encadeia Ato 3 após completar os 4 quadros do Ato 2
-      combater(j, 0.05);
-    }
-
-    while (j.ato > 0) {
-      const p = pose(j, 0, 0.2);
-      assert.equal(p.folha, 'combo');
-      assert.equal(p.linha, esperado.linha);
-      assert.equal(p.espelho, esperado.espelho);
-      quadros.add(p.quadro);
-      combater(j, 0.04);
+    for (let ato=1; ato<=3; ato++) {
+      while (j.ato === ato) {
+        const p = pose(j, 0, 0.2);
+        if (j.tempoAto < [0,0.430,0.425,0.520][ato]) {
+          assert.equal(p.folha, 'combo');
+          assert.equal(p.linha, esperado.linha);
+          assert.equal(p.espelho, esperado.espelho);
+          quadros.add(p.quadro);
+        } else {
+          assert.equal(p.folha, 'guarda');
+        }
+        if (ato<3 && j.tempoAto>=0.5) atacar(j);
+        combater(j, 0.04);
+      }
     }
 
     assert.deepEqual([...quadros].sort((a, b) => a - b), Array.from({ length: 12 }, (_, i) => i));
@@ -159,4 +146,40 @@ test('os cortes conferem alcance e frente no impacto e a morte cancela o combo',
   combater(j, duracaoCombo + 1);
   assert.equal(j.golpe, 0);
   assert.equal(e.vida, 150);
+});
+
+test('a recuperação visual começa no limite de cada pose, inclusive na janela extra', () => {
+  const j = iniciarJornada();
+  j.poderes.push('corte');
+  for (const [ato,limite] of [[1,430],[2,425],[3,520]]) {
+    j.ato = ato;
+    j.tempoAto = (limite-1)/1000;
+    assert.equal(pose(j,0,0).quadro,ato*4-1);
+    for (const ms of [limite,ATOS[ato].duracao*1000-1,...(ato<3 ? [520,610,759] : [])]) {
+      j.tempoAto = ms/1000;
+      assert.equal(pose(j,0.39,0).folha,'guarda');
+      assert.equal(pose(j,0.39,0).quadro,2);
+      assert.equal(j.ato,ato);
+      assert.equal(j.tempoAto,ms/1000);
+    }
+  }
+});
+
+test('guarda simétrica com 190 ms por quadro e respiração também no repouso sem arma', () => {
+  const j = iniciarJornada();
+  const corpo = {};
+  for (let ms=0; ms<2280; ms++) {
+    assert.equal(pose(j,ms/1000,0).folha,'desarmadoParado');
+    respirar(corpo,ms/1000);
+    assert.ok(corpo.y>=0 && corpo.y<=0.01);
+    assert.ok(corpo.escalaY>=0.992 && corpo.escalaY<=1.008);
+  }
+  j.poderes.push('corte');
+  for (let ms=0; ms<2280; ms++) {
+    assert.equal(pose(j,ms/1000,0).quadro,[0,1,2,3,2,1][Math.floor(ms/190)%6]);
+  }
+  respirar(corpo,0);
+  assert.equal(corpo.escalaY,0.992);
+  respirar(corpo,0.57);
+  assert.equal(corpo.escalaY,1.008);
 });
