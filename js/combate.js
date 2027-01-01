@@ -1,10 +1,11 @@
+import { criarInimigo, padrao } from './inimigos.js';
 import { retornoOgum } from './ogum.js';
 import { distancia, inicio, regiaoEm, regioes } from './mapa.js';
 import { deslocar } from './movimento.js';
 import { ATOS, DURACAO_RETORNO, quadroLocalNoAto } from './protagonista.js';
 
 export const vidaMaxima = 100;
-export const vidaConstructo = 90;
+export const vidaConstructo = padrao.vida;
 
 function normalizar(x, z) {
   const m = Math.hypot(x, z);
@@ -12,23 +13,8 @@ function normalizar(x, z) {
 }
 
 export function criarConstructos(conexoes) {
-  return regioes.filter(r => r.inimigo && !conexoes.includes(r.id)).map(r => ({
-    id: r.id,
-    x: r.inimigo[0],
-    z: r.inimigo[1],
-    origem: { x: r.inimigo[0], z: r.inimigo[1] },
-    vida: vidaConstructo,
-    vidaMax: vidaConstructo,
-    preparo: 0,
-    golpeVisual: 0,
-    espera: 0,
-    impacto: 0,
-    flashBranco: 0,
-    tempoMorte: 0,
-    andando: false,
-    passo: 0,
-    olharX: -1, // folha base do constructo é perfil para a esquerda (-X)
-  }));
+  return regioes.filter(r => r.inimigo && !conexoes.includes(r.id))
+    .map(r => criarInimigo(r.id, ...r.inimigo));
 }
 
 export function poseConstructo(e) {

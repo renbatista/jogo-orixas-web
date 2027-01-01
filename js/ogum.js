@@ -136,3 +136,14 @@ export function objetivoOgum(jogo, entrada) {
     : rotaOgum.find(p => p.z < jogo.z-1) ?? portaoChefe;
   return [alvo, texto];
 }
+
+// Limites internos dos portões. A entrada e a saída têm o mesmo bloqueio.
+export const arenasOgum = {
+  patio: { sul: -165, norte: -187, portoes: [[76,-165,2], [70,-187,2]] },
+  ramal: { sul: -313, norte: -327, portoes: [[84,-313,4], [84,-327,4]] },
+};
+
+export function dentroDaArena(id, z) {
+  const arena = arenasOgum[id];
+  return !arena || (z <= arena.sul-0.8 && z >= arena.norte+0.8);
+}

@@ -1,3 +1,4 @@
+import { iniciarEncontro } from './encontros.js';
 import { checkpoints, mirante, pertoDoPortao } from './ogum.js';
 import { aberta, cancela, distancia, distanciaBorda, forja, inicio, loja, lotes, praca, regioes, regiaoEm, saidaProxima } from './mapa.js';
 import { mover } from './movimento.js';
@@ -12,9 +13,9 @@ function habitantes(fase, conexoes) {
 export function iniciarJornada(salvo) {
   const estado = salvo ?? { ...inicio, poderes: [], conexoes: [], vida: vidaMaxima };
   const fase = regiaoEm(estado);
-  return {
-    nivelEspada: 1, desbloqueios: [], ...estado,
-    inimigos: habitantes(fase, estado.conexoes),
+  const jogo = {
+    miniChefeOgumDerrotado: false, nivelEspada: 1, desbloqueios: [], ...estado,
+    ondas: {}, arena: null, inimigos: habitantes(fase, estado.conexoes),
     frente: { x: 0, z: -1 },
     vista: false, sobreCheckpoint: false, espera: 0, golpe: 0, ato: 0, tempoAto: 0,
     impactoAplicado: false, filaCombo: false, hitstop: 0,
@@ -25,12 +26,15 @@ export function iniciarJornada(salvo) {
     arcoAnteriorX: { ativo: false, tempo: 99, dir: { x: 0, z: 1 } },
     eventos: [], mensagem: '', tempoMensagem: 0, caminhou: !!salvo,
   };
+  if (fase === regioes[0]) iniciarEncontro(jogo);
+  return jogo;
 }
 
 // Trocar de mapa descarta perseguição, ataques pendentes, impactos e efeitos.
 function viajar(jogo, destino) {
   const { vida, poderes, conexoes, nivelEspada, desbloqueios, checkpointOgum } = jogo;
   Object.assign(jogo, iniciarJornada({
+    miniChefeOgumDerrotado: jogo.miniChefeOgumDerrotado,
     x: destino.x, z: destino.z, vida, poderes, conexoes, nivelEspada, desbloqueios, checkpointOgum,
   }));
 }
@@ -144,6 +148,7 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
     }
   }
   if (fase === regioes[0]) {
+    iniciarEncontro(jogo);
     verificarCheckpoint(jogo);
   } else if (fase && !jogo.conexoes.includes(fase.id) && jogo.inimigos.some(e => !e.vida)) {
     restaurar(jogo, fase);
