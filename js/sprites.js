@@ -1,3 +1,4 @@
+import { animarCorpo, atualizarRastro, criarRastro, COR_RASTRO } from './animacao.js';
 import { ancorarNosPes } from './profundidade.js';
 import { alturaOgum } from './ogum.js';
 import * as T from 'three';
@@ -13,7 +14,7 @@ import {
   CELULA_PX,
   direcao4,
   folhas,
-  pose, respirar,
+  pose,
 } from './protagonista.js';
 
 // Protagonista grande estilo Chrono Trigger / Trials of Mana: corpo ~2.55 m, célula 160×160 => ~4.43 m.
@@ -110,6 +111,36 @@ function personagem(cena, mapa, largura, altura, sombra, centroY = 0) {
   grupo.add(sprite, pe);
   cena.add(grupo);
   return { grupo, sprite, pe };
+}
+
+function criarFantasmas(cena, combo) {
+  const rastro = criarRastro();
+  const sprites = rastro.copias.map(() => {
+    const material = new T.SpriteMaterial({
+      map:clonarTextura(combo.mapa), color:COR_RASTRO, toneMapped:false, fog:false,
+      transparent:true, depthTest:true, depthWrite:false,
+    });
+    ancorarNosPes(material);
+    const copia = new T.Sprite(material);
+    copia.center.set(0.5,ANCORA_Y_NORM);
+    copia.visible = false;
+    copia.renderOrder = -1;
+    cena.add(copia);
+    return copia;
+  });
+  return (jogo,dt,alturaPe) => {
+    atualizarRastro(rastro,jogo,dt,cena.position.y+alturaPe);
+    for (let i=0; i<sprites.length; i++) {
+      const copia = sprites[i], f = rastro.copias[i];
+      copia.visible = f.opacidade > 0;
+      if (!copia.visible) continue;
+      aplicarQuadro(copia.material.map,combo.colunas,combo.linhas,f.quadro,f.linha,f.espelho);
+      copia.position.set(f.x,f.y-cena.position.y,f.z);
+      copia.scale.set(ESCALA_CELULA*f.escalaX,ESCALA_CELULA*f.escalaY,1);
+      copia.material.rotation = f.rotacao;
+      copia.material.opacity = f.opacidade;
+    }
+  };
 }
 
 function efeito(geometria, cor, opacidade = 1, order = 4) {
@@ -260,6 +291,7 @@ export async function personagens(cena, sombra) {
   grupo.add(spriteArcoX, spriteArco);
 
   const particulas = criarSistemaParticulas(cena);
+  const fantasmas = criarFantasmas(cena,mapas.combo);
   const quadroAtual = {};
   const corpo = { y:0, escalaY:1 };
   let passo = 0;
@@ -347,11 +379,11 @@ export async function personagens(cena, sombra) {
     grupo.position.set(x, sobrePonte(x, z) ? 0.06 : 0.025, z);
     passo = caminhada > 0.0005 && !jogo.golpe && !jogo.ato && !jogo.retorno ? passo + caminhada * 1.85 : 0;
     const { folha, quadro, linha, espelho } = pose(jogo, t, passo, quadroAtual);
-    corpo.y = 0;
-    corpo.escalaY = 1;
-    if (folha === 'guarda' || folha === 'desarmadoParado') respirar(corpo,t);
-    sprite.position.y = corpo.y;
-    sprite.scale.y = ESCALA_CELULA * corpo.escalaY;
+    animarCorpo(corpo,jogo,folha,t);
+    sprite.position.set(corpo.x,corpo.y,corpo.z);
+    sprite.scale.set(ESCALA_CELULA*corpo.escalaX,ESCALA_CELULA*corpo.escalaY,1);
+    sprite.material.rotation = corpo.rotacao;
+    fantasmas(jogo,dt,grupo.position.y);
     const ref = mapas[folha];
     if (sprite.material.map !== ref.mapa) {
       sprite.material.map = ref.mapa;
@@ -361,13 +393,10 @@ export async function personagens(cena, sombra) {
 
     if (jogo.retorno > 0) {
       sprite.material.color.set(0xd8c8c8);
-      sprite.material.rotation = 0;
     } else if (jogo.invulneravel > 0.56 && jogo.vida < 100) {
       sprite.material.color.set(0xffa596);
-      sprite.material.rotation = 0;
     } else {
       sprite.material.color.set(0xffffff);
-      sprite.material.rotation = 0;
     }
 
     // Empurrão desarmado (antes da espada de Ogum).

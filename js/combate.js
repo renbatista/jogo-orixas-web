@@ -1,3 +1,4 @@
+import { avancoAte, DURACAO_DANO } from './animacao.js';
 import { atualizarFerreiro, golpearFerreiro, protegido, alvoNaArena } from './ferreiro.js';
 import { soltarCarvao } from './puzzles-ogum.js';
 import { alvoDoCorte, cortarCenario, noArco } from './cortes.js';
@@ -5,7 +6,7 @@ import { criarInimigo, padrao } from './inimigos.js';
 import { areaOgum, retornoOgum } from './ogum.js';
 import { distancia, inicio, regiaoEm, regioes } from './mapa.js';
 import { deslocar } from './movimento.js';
-import { ATOS, DURACAO_RETORNO, quadroLocalNoAto } from './protagonista.js';
+import { ATOS, DURACAO_RETORNO } from './protagonista.js';
 
 export const vidaMaxima = 100;
 export const vidaConstructo = padrao.vida;
@@ -47,7 +48,10 @@ export function ferir(jogo, dano) {
   soltarCarvao(jogo);
   jogo.vida = Math.max(0, jogo.vida - dano);
   jogo.invulneravel = 0.82;
-  jogo.danoVisual = 0.26;
+  jogo.danoVisual = DURACAO_DANO;
+  const norma = Math.hypot(jogo.frente.x,jogo.frente.z) || 1;
+  jogo.danoX = jogo.frente.x/norma;
+  jogo.danoZ = jogo.frente.z/norma;
   jogo.eventos?.push({ tipo: 'dano-jogador', x: jogo.x, z: jogo.z });
   if (!jogo.vida) {
     jogo.retorno = DURACAO_RETORNO;
@@ -63,7 +67,19 @@ function mesmaArea(jogo, e) {
   return !e.area || (regiaoEm(jogo) === regioes[0] && areaOgum(jogo).id === e.area);
 }
 
+function avancar(jogo, metros) {
+  if (metros <= 0) return;
+  const passo = metros/(Math.hypot(jogo.frente.x,jogo.frente.z) || 1);
+  Object.assign(jogo, deslocar(jogo, jogo.frente.x*passo, jogo.frente.z*passo, jogo.poderes));
+}
+
 function iniciarAto(jogo, numAto) {
+  // A janela de encadeamento abre antes de terminar o segundo quadro rápido.
+  // Completa somente o saldo do corte anterior na direção original.
+  if (numAto > 1) {
+    const anterior = ATOS[numAto-1];
+    avancar(jogo, anterior.avanco-avancoAte(anterior,jogo.tempoAto));
+  }
   const cfg = ATOS[numAto];
   jogo.ato = numAto;
   jogo.tempoAto = 0;
@@ -217,13 +233,7 @@ export function combater(jogo, dt, direcao = null) {
     jogo.tempoAto = tempoAntes + dt;
     jogo.golpe = Math.max(0, cfg.duracao - jogo.tempoAto);
 
-    // Avanço do corpo durante os quadros rápidos de corte (quadros locais 1 e 2).
-    const qLocal = quadroLocalNoAto(cfg, jogo.tempoAto);
-    if (qLocal === 1 || qLocal === 2) {
-      const durCorte = (cfg.temposMs[1] + cfg.temposMs[2]) / 1000;
-      const vel = cfg.avanco / durCorte;
-      Object.assign(jogo, deslocar(jogo, jogo.frente.x * vel * dt, jogo.frente.z * vel * dt, jogo.poderes));
-    }
+    avancar(jogo, avancoAte(cfg,jogo.tempoAto)-avancoAte(cfg,tempoAntes));
 
     if (!jogo.impactoAplicado && tempoAntes < cfg.instanteImpacto && jogo.tempoAto >= cfg.instanteImpacto) {
       aplicarImpactoAto(jogo, cfg);

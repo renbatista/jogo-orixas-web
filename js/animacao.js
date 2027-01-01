@@ -1,0 +1,112 @@
+import { ATOS, fimPoseMs, quadroLocalNoAto, resolver5Dir, respirar } from './protagonista.js';
+
+export const FANTASMAS = 12;
+export const INTERVALO_RASTRO = 0.035;
+export const VIDA_RASTRO = 0.140;
+export const OPACIDADE_RASTRO = 0.32;
+export const COR_RASTRO = 0xa0ffca;
+const RECUO_PREPARO = 0.04;
+const ESCALA_PREPARO = 0.97;
+const INCLINACAO_CORTE = 4 * Math.PI/180;
+export const DURACAO_DANO = 0.26;
+const RECUO_DANO = 0.12;
+const TEMPO_RECUO = 0.18;
+const INCLINACAO_DANO = 3.5 * Math.PI/180;
+
+function progressoCorte(cfg, tempo) {
+  const duracao = (cfg.temposMs[1]+cfg.temposMs[2])/1000;
+  return Math.min(1,Math.max(0,(tempo-cfg.instanteImpacto)/duracao));
+}
+
+// Deslocamento absoluto. A diferença entre duas amostras preserva o total
+// mesmo quando o quadro atravessa o começo ou o fim do corte.
+export function avancoAte(cfg, tempo) {
+  const p = progressoCorte(cfg,tempo);
+  return cfg.avanco * p * (2-p);
+}
+
+function neutro(c) {
+  c.x = c.y = c.z = c.rotacao = 0;
+  c.escalaX = c.escalaY = 1;
+}
+
+function golpe(c, cfg, tempo, frente) {
+  const x = frente.x, z = frente.z;
+  const norma = Math.hypot(x,z) || 1;
+  const inicio = cfg.instanteImpacto;
+  const fim = inicio + (cfg.temposMs[1]+cfg.temposMs[2])/1000;
+  const preparo = Math.min(1,tempo/inicio) * (1-progressoCorte(cfg,tempo));
+  const volta = Math.max(0,(tempo-fim)/(fimPoseMs(cfg)/1000-fim));
+  const peso = Math.sin(progressoCorte(cfg,tempo)*Math.PI/2) * Math.cos(Math.min(1,volta)*Math.PI/2);
+  c.x = -x/norma * RECUO_PREPARO * preparo;
+  c.z = -z/norma * RECUO_PREPARO * preparo;
+  c.escalaY = 1 - (1-ESCALA_PREPARO) * (x ? preparo : Math.max(preparo,peso));
+  c.rotacao = -x/norma * INCLINACAO_CORTE * peso;
+}
+
+export function animarCorpo(c, jogo, folha, t) {
+  neutro(c);
+  if (folha === 'guarda' || folha === 'desarmadoParado') respirar(c,t);
+  if (folha === 'combo' && jogo.ato) golpe(c, ATOS[jogo.ato], jogo.tempoAto, jogo.frente);
+  if (jogo.danoVisual > 0 && !jogo.retorno) {
+    const peso = Math.max(0,1-(DURACAO_DANO-jogo.danoVisual)/TEMPO_RECUO)**2;
+    c.x -= jogo.danoX * RECUO_DANO * peso;
+    c.z -= jogo.danoZ * RECUO_DANO * peso;
+    c.rotacao += (Math.sign(jogo.danoX) || 1) * INCLINACAO_DANO * peso;
+  }
+}
+
+export function criarRastro() {
+  const copias = Array.from({length:FANTASMAS}, () => ({ folha:'combo', opacidade:0, idade:VIDA_RASTRO }));
+  return { copias, cursor:0, ato:0, tempo:0, proximo:0, x:0, y:0, z:0 };
+}
+
+export function atualizarRastro(r, jogo, dt, alturaPe) {
+  for (let i=0; i<FANTASMAS; i++) {
+    const f = r.copias[i];
+    if (f.opacidade <= 0) continue;
+    f.idade += dt;
+    f.opacidade = OPACIDADE_RASTRO * Math.max(0,1-f.idade/VIDA_RASTRO);
+  }
+  const cfg = ATOS[jogo.ato];
+  if (!cfg || jogo.retorno) {
+    r.ato = 0;
+    return;
+  }
+  const tempo = jogo.tempoAto;
+  if (r.ato !== jogo.ato || tempo < r.tempo) {
+    r.ato = jogo.ato;
+    r.proximo = cfg.instanteImpacto;
+    r.tempo = 0;
+    r.x = jogo.x;
+    r.z = jogo.z;
+    r.y = alturaPe;
+  }
+
+  // Recupera amostras entre frames lentos, sem repetir emissões no hitstop.
+  // A posição acompanha o trecho realmente percorrido, inclusive em colisões.
+  const antes = avancoAte(cfg,r.tempo);
+  const trecho = avancoAte(cfg,tempo)-antes;
+  while (r.proximo <= tempo && quadroLocalNoAto(cfg,r.proximo) < 3) {
+    const instante = r.proximo;
+    r.proximo += INTERVALO_RASTRO;
+    const idade = tempo-instante;
+    if (idade >= VIDA_RASTRO) continue;
+    const f = r.copias[r.cursor];
+    r.cursor = (r.cursor+1)%FANTASMAS;
+    f.quadro = cfg.quadrosBase + quadroLocalNoAto(cfg,instante);
+    resolver5Dir(jogo.frente,f);
+    neutro(f);
+    golpe(f,cfg,instante,jogo.frente);
+    const p = trecho > 0 ? (avancoAte(cfg,instante)-antes)/trecho : 1;
+    f.x += r.x + (jogo.x-r.x)*p;
+    f.y += r.y + (alturaPe-r.y)*p;
+    f.z += r.z + (jogo.z-r.z)*p;
+    f.idade = idade;
+    f.opacidade = OPACIDADE_RASTRO * (1-idade/VIDA_RASTRO);
+  }
+  r.tempo = tempo;
+  r.x = jogo.x;
+  r.y = alturaPe;
+  r.z = jogo.z;
+}
