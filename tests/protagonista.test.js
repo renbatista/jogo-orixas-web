@@ -96,7 +96,7 @@ test('combo usa 12 quadros nas 8 direções com espelho, sem mudar de folha ao r
 });
 
 function duelo() {
-  const j = iniciarJornada({ ...regioes[0].entrada, z: -12, vida: 100, poderes: ['corte'], conexoes: [] });
+  const j = iniciarJornada({ ...regioes[1].entrada, z: -12, vida: 100, poderes: ['corte'], conexoes: ['ogum'] });
   const e = j.inimigos[0];
   Object.assign(j, { x: e.x - 1.5, z: e.z });
   e.vida = 150; // alvo de teste que resiste à sequência inteira

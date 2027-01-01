@@ -41,7 +41,7 @@ export const regioes = destinos.map(([id, nome, caminho, cor], i) => {
   return {
     id, nome, cor, caminho, anterior: destinos[i-1]?.[0],
     saida: { x, z, angulo: Math.atan2(x - a, z - b) },
-    entrada: { x: centro, z: 0 }, inimigo: [centro, -14],
+    entrada: { x: centro, z: 0 }, inimigo: id === 'ogum' ? null : [centro, -14],
   };
 });
 
@@ -61,7 +61,7 @@ export const cancela = {
   x: regioes[0].entrada.x, z: -22, poder: 'corte',
   protege: p => regiaoEm(p) === regioes[0] && p.z < -21.4,
 };
-export const forjaAntiga = { x: cancela.x - 4, z: -17 };
+export const forjaAntiga = { x: 72, z: -237 };
 
 // Piso da ponte de entrada das fases. Os sprites usam a mesma cota.
 export function sobrePonte(x, z) {

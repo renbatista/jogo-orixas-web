@@ -106,6 +106,7 @@ async function iniciar() {
     const dt = Math.min(0.1, Math.max(0, agora - anterior) / 1000);
     anterior = agora;
     const antes = { x: jogo.x, z: jogo.z };
+    const checkpointAntes = jogo.checkpointOgum;
     const vida = jogo.vida, poderes = jogo.poderes.length, conexoes = jogo.conexoes.length;
     if (atualizarJogo(jogo, direcao(), consumirAcao(), dt) === 'forja') {
       gravar();
@@ -118,7 +119,7 @@ async function iniciar() {
     }
     const transicao = regiaoEm(antes) !== regiaoEm(jogo);
     const passo = transicao ? 0 : distancia(antes, jogo);
-    if (transicao || vida !== jogo.vida || poderes !== jogo.poderes.length || conexoes !== jogo.conexoes.length
+    if (transicao || checkpointAntes !== jogo.checkpointOgum || vida !== jogo.vida || poderes !== jogo.poderes.length || conexoes !== jogo.conexoes.length
         || (andava && !passo) || (passo && agora > proximoSave)) {
       gravar();
       proximoSave = agora + 1000;

@@ -1,7 +1,7 @@
 import { borda } from './terreno.js';
 import { arvore, distanciaEstrada } from './mapa.js';
 
-function folhagem({ m, por, sorte }, x, y, z, raio, quantidade) {
+export function folhagem({ m, por, sorte }, x, y, z, raio, quantidade) {
   const cores = [0xc4eb8a, 0x789e65, 0xa1c975, 0xffdf83, 0x86b868];
   for (let i = 0; i < quantidade; i++) {
     const angulo = i * 2.4;

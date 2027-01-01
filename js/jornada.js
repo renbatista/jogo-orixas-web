@@ -1,9 +1,10 @@
+import { checkpoints, mirante, pertoDoPortao } from './ogum.js';
 import { aberta, cancela, distancia, distanciaBorda, forja, inicio, loja, lotes, praca, regioes, regiaoEm, saidaProxima } from './mapa.js';
 import { mover } from './movimento.js';
 import { atacar, combater, criarConstructos, vidaMaxima } from './combate.js';
 
 function habitantes(fase, conexoes) {
-  if (!fase || conexoes.includes(fase.id)) return [];
+  if (!fase?.inimigo || conexoes.includes(fase.id)) return [];
   // A fábrica de combate exclui as regiões da lista. Só a fase atual pode nascer.
   return criarConstructos(regioes.filter(r => r !== fase).map(r => r.id));
 }
@@ -15,7 +16,7 @@ export function iniciarJornada(salvo) {
     nivelEspada: 1, desbloqueios: [], ...estado,
     inimigos: habitantes(fase, estado.conexoes),
     frente: { x: 0, z: -1 },
-    espera: 0, golpe: 0, ato: 0, tempoAto: 0,
+    vista: false, sobreCheckpoint: false, espera: 0, golpe: 0, ato: 0, tempoAto: 0,
     impactoAplicado: false, filaCombo: false, hitstop: 0,
     // No hub o relógio de combate fica parado. A proteção permanece ativa
     // abaixo do limiar visual de dano até iniciar uma fase.
@@ -28,9 +29,9 @@ export function iniciarJornada(salvo) {
 
 // Trocar de mapa descarta perseguição, ataques pendentes, impactos e efeitos.
 function viajar(jogo, destino) {
-  const { vida, poderes, conexoes, nivelEspada, desbloqueios } = jogo;
+  const { vida, poderes, conexoes, nivelEspada, desbloqueios, checkpointOgum } = jogo;
   Object.assign(jogo, iniciarJornada({
-    x: destino.x, z: destino.z, vida, poderes, conexoes, nivelEspada, desbloqueios,
+    x: destino.x, z: destino.z, vida, poderes, conexoes, nivelEspada, desbloqueios, checkpointOgum,
   }));
 }
 
@@ -41,6 +42,8 @@ export function podePegarEspada(jogo) {
 export function interacao(jogo) {
   if (jogo.retorno || jogo.ato) return null;
   const fase = regiaoEm(jogo);
+  if (fase === regioes[0] && distancia(jogo, mirante) <= 2.6) return jogo.vista ? 'Fechar' : 'Olhar';
+  if (fase === regioes[0] && pertoDoPortao(jogo)) return 'Examinar';
   if (fase) return distancia(jogo, fase.entrada) <= 2.6 ? 'Voltar' : null;
   if (podePegarEspada(jogo)) return 'Pegar espada';
   if (distanciaBorda(jogo, forja) <= 1.35) return 'Ver forja';
@@ -85,6 +88,18 @@ function agirNoHub(jogo) {
   }
 }
 
+const selo = 'Ferrugem selou o portão';
+
+function verificarCheckpoint(jogo) {
+  const ponto = checkpoints.find(p => distancia(jogo, p) <= 2.6);
+  if (ponto && !jogo.sobreCheckpoint) {
+    jogo.checkpointOgum = ponto.id;
+    jogo.vida = vidaMaxima;
+    avisar(jogo, 'Checkpoint ativado · Vida restaurada');
+  }
+  jogo.sobreCheckpoint = !!ponto;
+}
+
 export function atualizarJogo(jogo, direcao, acao, dt) {
   jogo.tempoMensagem = Math.max(0, jogo.tempoMensagem - dt);
   const fase = regiaoEm(jogo);
@@ -93,15 +108,28 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
     jogo.inimigos.length = 0;
     if (acao) return agirNoHub(jogo);
   } else {
+    // A vista é fixa e opcional. Mover volta à câmera de jogo antes de andar.
+    if (jogo.vista) {
+      if (acao || direcao.x || direcao.z || jogo.retorno) jogo.vista = false;
+      return;
+    }
+    if (acao && interacao(jogo) === 'Olhar') {
+      jogo.vista = true;
+      return;
+    }
     if (acao && interacao(jogo) === 'Voltar') {
       viajar(jogo, inicio);
       return;
     }
+    if (acao && interacao(jogo) === 'Examinar') {
+      avisar(jogo, selo);
+      return;
+    }
+    const caido = jogo.retorno > 0;
     if (acao) atacar(jogo);
     combater(jogo, dt, direcao);
-    if (!regiaoEm(jogo)) {
-      // A rotina de morte do combate devolve a posição ao nascimento.
-      viajar(jogo, inicio);
+    if (caido && !jogo.retorno) {
+      viajar(jogo, jogo);
       return;
     }
     if (jogo.retorno || jogo.hitstop > 0) return;
@@ -115,13 +143,22 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
       Object.assign(jogo, destino);
     }
   }
-  if (!fase || jogo.conexoes.includes(fase.id)) return;
-  if (fase.id === 'ogum' ? jogo.poderes.includes('corte') && jogo.z < cancela.z - 1
-    : jogo.inimigos.some(e => !e.vida)) restaurar(jogo, fase);
+  if (fase === regioes[0]) {
+    verificarCheckpoint(jogo);
+  } else if (fase && !jogo.conexoes.includes(fase.id) && jogo.inimigos.some(e => !e.vida)) {
+    restaurar(jogo, fase);
+  }
 }
 
 export function orientacao(jogo, toque) {
-  if (jogo.retorno) return 'Você caiu. Voltando à encruzilhada…';
+  if (jogo.retorno) {
+    if (regiaoEm(jogo) === regioes[0]) return jogo.checkpointOgum
+      ? 'Você caiu. Voltando ao checkpoint…' : 'Você caiu. Voltando à entrada…';
+    return 'Você caiu. Voltando à encruzilhada…';
+  }
+  if (pertoDoPortao(jogo)) return selo;
+  if (jogo.vista) return 'Vista da estrada · Mova-se para voltar';
+  if (interacao(jogo) === 'Olhar') return toque ? 'Toque em Olhar · Mirante' : 'Espaço ou J · Olhar a estrada';
   if (jogo.tempoMensagem > 0) return jogo.mensagem;
   const local = interacao(jogo);
   const saida = saidaProxima(jogo);

@@ -1,3 +1,4 @@
+import { checkpointValido, retornoOgum } from './ogum.js';
 import { aberta, inicio, regiaoEm, regioes } from './mapa.js';
 import { livre } from './movimento.js';
 import { vidaMaxima } from './combate.js';
@@ -27,8 +28,15 @@ export function carregar() {
     const vivo = Number.isFinite(dados.vida) && dados.vida > 0;
     const fase = regiaoEm(dados);
     const acessivel = !fase || aberta(fase, conexoes);
-    const { x, z } = vivo && acessivel && livre(dados, poderes) ? dados : inicio;
     const hub = dadosHub(dados.versao === 3 ? dados : {});
+    const ponto = dados.versao === 3 && checkpointValido(dados.checkpointOgum, poderes);
+    if (ponto) hub.checkpointOgum = ponto.id;
+    // A marca de fase permite recuperar até uma coordenada X corrompida.
+    const ogum = fase === regioes[0] || (dados.versao === 3 && dados.fase === 'ogum');
+    const valido = vivo && acessivel && (!ogum || fase === regioes[0])
+      && livre(dados, poderes, hub.desbloqueios);
+    const { x, z } = valido ? dados : ogum
+      ? retornoOgum({ ...hub, poderes }, regioes[0].entrada) : inicio;
     return { x, z, poderes, conexoes, ...hub, vida: vivo ? Math.min(vidaMaxima, dados.vida) : vidaMaxima };
   } catch {
     return null;
@@ -38,6 +46,10 @@ export function carregar() {
 export function salvar(jogo) {
   const { x, z, vida, poderes, conexoes } = jogo;
   try {
-    localStorage.setItem(chave, JSON.stringify({ versao: 3, x, z, vida, poderes, conexoes, ...dadosHub(jogo) }));
+    const dados = { versao: 3, x, z, vida, poderes, conexoes, ...dadosHub(jogo) };
+    if (regiaoEm(jogo) === regioes[0]) dados.fase = 'ogum';
+    const ponto = checkpointValido(jogo.checkpointOgum, poderes);
+    if (ponto) dados.checkpointOgum = ponto.id;
+    localStorage.setItem(chave, JSON.stringify(dados));
   } catch { /* O navegador permite jogar sem armazenamento. */ }
 }
