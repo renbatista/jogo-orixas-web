@@ -42,3 +42,7 @@ Renan aprovou o [plano em seis fatias](fase-1-ogum.md). São sete áreas em laç
 ## Fluidez do protagonista — etapa 1
 
 As folhas atuais continuam em uso, sem interpolação de imagens. A guarda volta antes do fim de cada ato, mantendo as janelas de combate. A respiração, o peso do golpe e o recuo de dano são visuais. O corte desacelera dentro do avanço previsto e deixa um rastro breve nos dois quadros rápidos. A caminhada acelera em 100 ms e freia em 120 ms. A fase do passo acompanha a distância percorrida e fica suspensa em repouso. A velocidade fica fora do save v3.
+
+## Fluidez do protagonista — etapa 2
+
+O combo da espada de Ogum passa a 6 quadros por ato nas 5 direções desenhadas (`protagonista-espada-combo-5dir.png`, 18 colunas × 5 linhas, impactos nos quadros locais 2 — globais 2, 8 e 14 — mantendo durações, encadeamento, avanço e dano), com rastro fantasma e avanço nos quadros locais 2 e 3 e quadro local 5 de retorno à guarda antes da `janelaExtra`. A caminhada armada passa a 8 quadros nas 5 direções (`protagonista-espada-andando-5dir.png`, 8 × 5, `2,47` quadros/m e `4` quadros/apoio), preservando a cadência anterior e convertendo a fase para os 6 quadros do andando desarmado. O dano passa a 3 quadros por direção nas 4 direções (`protagonista-dano-4dir.png`, 3 × 4: impacto, recuo e volta dentro dos `0,26 s`, mantendo o recuo procedural).
