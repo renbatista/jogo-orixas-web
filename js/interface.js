@@ -64,6 +64,11 @@ export function prepararInterface(novo, aoComecar) {
 function objetivo(jogo) {
   const fase = regiaoEm(jogo);
   const corte = jogo.poderes.includes('corte');
+  if (jogo.arena) {
+    const alvo = jogo.inimigos.find(e => e.vida && e.area === jogo.arena);
+    const texto = jogo.arena === 'patio' ? 'Onda ' + jogo.ondas.patio + ' de 3' : 'Derrote o Constructo Maior';
+    return [alvo, texto];
+  }
   if (fase === regioes[0]) return objetivoOgum(jogo, fase.entrada);
   if (fase) {
     if (jogo.conexoes.includes(fase.id)) {
@@ -91,6 +96,14 @@ export function atualizarInterface(jogo) {
   const fase = regiaoEm(jogo);
   obter('jogo').classList.toggle('estrada-ogum', fase === regioes[0]);
   escrever('lugar', fase === regioes[0] ? areaOgum(jogo).nome : fase?.nome ?? 'Encruzilhada · zona segura');
+  const maior = jogo.arena === 'ramal' && jogo.inimigos.find(e => e.tipo === 'maior' && e.vida);
+  obter('mini-chefe').hidden = !maior;
+  if (maior) {
+    const barra = obter('vida-maior');
+    barra.max = maior.vidaMax;
+    barra.value = maior.vida;
+    escrever('vida-maior-texto', maior.vida + ' / ' + maior.vidaMax);
+  }
   const acao = interacao(jogo) ?? (fase ? 'Atacar' : '');
   obter('acao').hidden = !acao;
   obter('atalho-acao').hidden = !acao;

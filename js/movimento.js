@@ -1,4 +1,4 @@
-import { atalhoOgum, estruturasOgum, margemOgum, portaoChefe } from './ogum.js';
+import { areaOgum, dentroDaArena, atalhoOgum, estruturasOgum, margemOgum, portaoChefe } from './ogum.js';
 import { arvore, cancela, construcoes, distancia, distanciaBorda, distanciaEstrada, praca, regiaoEm, regioes, sobrePonte } from './mapa.js';
 
 export function bloqueado(portao, poderes) {
@@ -39,10 +39,16 @@ export function livre(p, poderes = [], desbloqueios = []) {
 // Divide deslocamentos longos para impedir que um empurrão atravesse um muro.
 export function deslocar(posicao, dx, dz, poderes, desbloqueios = posicao.desbloqueios) {
   const p = { x: posicao.x, z: posicao.z };
+  // O mesmo limite vale para passos, avanços do combo e empurrões.
+  function permitido(x,z) {
+    if (posicao.area && areaOgum({x,z}).id !== posicao.area) return false;
+    if (!dentroDaArena(posicao.arena ?? posicao.area, z)) return false;
+    return livre({x,z}, poderes, desbloqueios);
+  }
   const passos = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.2));
   for (let i = 0; i < passos; i++) {
-    if (livre({ x: p.x + dx / passos, z: p.z }, poderes, desbloqueios)) p.x += dx / passos;
-    if (livre({ x: p.x, z: p.z + dz / passos }, poderes, desbloqueios)) p.z += dz / passos;
+    if (permitido(p.x + dx / passos, p.z)) p.x += dx / passos;
+    if (permitido(p.x, p.z + dz / passos)) p.z += dz / passos;
   }
   return p;
 }

@@ -293,3 +293,32 @@ body.retorno::after { background: #0c1016b0; }
   .estrada-ogum header h1 { max-width: 55vw; }
   .estrada-ogum aside { top: calc(var(--margem) + 72px); }
 }
+
+#mini-chefe {
+  position: fixed;
+  z-index: 1;
+  bottom: max(4vh, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(400px, 38vw);
+  padding: 10px 22px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #100e0bf5 8% 92%, transparent);
+  color: #fff2ce;
+  text-shadow: 0 1px 3px #080604;
+  font-size: clamp(16px, 1.5vw, 22px);
+}
+#mini-chefe div { display: flex; align-items: baseline; justify-content: space-between; }
+#vida-maior-texto { color: var(--ouro); font: 600 12px system-ui; }
+#vida-maior { width: 100%; height: 12px; display: block; margin-top: 5px; }
+#vida-maior::-webkit-meter-optimum-value { background: linear-gradient(90deg,#8a3b1e,#ff953d); }
+#vida-maior::-moz-meter-bar { background: #d8622d; }
+#jogo:has(#mini-chefe:not([hidden])) #teclado { display: none; }
+@media (orientation: portrait) {
+  #mini-chefe { bottom: calc(157px + env(safe-area-inset-bottom)); width: 75vw; }
+}
+@media (orientation: landscape) and (max-width: 670px) {
+  #mini-chefe { width: calc(100vw - 324px); font-size: 15px; text-align: center; }
+  #mini-chefe div { display: block; }
+  #vida-maior-texto { display: none; }
+}

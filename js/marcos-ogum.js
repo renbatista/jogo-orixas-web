@@ -3,7 +3,7 @@ import { construtor } from './geometria.js';
 import { marcoApagado } from './estruturas.js';
 import { folhagem } from './mata.js';
 import {
-  alturaOgum, arenaOgum, areasOgum, atalhoOgum, checkpoints, estruturasOgum, portaoChefe,
+  alturaOgum, arenaOgum, arenasOgum, areasOgum, atalhoOgum, checkpoints, estruturasOgum, portaoChefe,
 } from './ogum.js';
 
 const azul = 0x12355b, verde = 0x1e6b4f, ferro = 0x8a8f98, ferrugem = 0x8a3b1e;
@@ -88,6 +88,35 @@ function portico(g, x, z, raio, h, trancado) {
     for (const dy of [0.41,h-0.5]) por('bloco',m.ferro,[x,y+dy,z],[2*raio,0.28,0.36]);
     corrente(g,x-raio,y+h*0.73,z+0.27,41,raio/20,1.3);
   }
+}
+
+// As folhas móveis usam os mesmos vãos das colisões das arenas.
+function gradesDasArenas(cena, m) {
+  const grades = {};
+  for (const [id, arena] of Object.entries(arenasOgum)) {
+    const grupo = new T.Group();
+    const g = construtor(grupo, m);
+    for (const [x,z,raio] of arena.portoes) {
+      for (let dx = -raio; dx <= raio; dx += 0.4) {
+        g.por('bloco',m.ferro,[x+dx,1.06,z],[0.14,2.12,0.17],ferrugem);
+        g.por('bloco',m.ferro,[x+dx,2.18,z],[0.19,0.19,0.2],ferro,[0,0,Math.PI/4]);
+      }
+      for (const h of [0.28,1.8]) g.por('bloco',m.ferro,[x,h,z],[2*raio,0.22,0.23]);
+      corrente(g,x-raio,1.65,z+0.19,21,raio/10,0.68);
+    }
+    g.montar();
+    grupo.visible = false;
+    cena.add(grupo);
+    grades[id] = grupo;
+  }
+  return id => {
+    let mudou = false;
+    for (const [nome, grade] of Object.entries(grades)) {
+      if (grade.visible !== (id === nome)) mudou = true;
+      grade.visible = id === nome;
+    }
+    return mudou;
+  };
 }
 
 function patio(g) {
@@ -227,6 +256,7 @@ export function marcosOgum(cena, m) {
     }
   }
   const grade = patio(g);
+  const grades = gradesDasArenas(cena,m);
   ramal(g);
   arena(g);
   for (const p of checkpoints) marcoDeDescanso(g,p);
@@ -234,8 +264,8 @@ export function marcosOgum(cena, m) {
   const luz = new T.PointLight(0xffbd66,12,6);
   cena.add(luz);
   return jogo => {
-    const fechada = !jogo.desbloqueios.includes(atalhoOgum.flag);
-    const mudou = grade.visible !== fechada;
+    const fechada = jogo.arena === 'patio' || !jogo.desbloqueios.includes(atalhoOgum.flag);
+    const mudou = grades(jogo.arena) || grade.visible !== fechada;
     grade.visible = fechada;
     const ponto = checkpoints.find(p => Math.abs(jogo.z-p.z)<18);
     luz.visible = !!ponto;

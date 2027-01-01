@@ -25,14 +25,18 @@ function caminhar(j, alvo) {
   const d = distancia(j, alvo);
   const v = { x: (alvo.x-j.x)/d, z: (alvo.z-j.z)/d };
   const n = Math.ceil(d/0.27);
-  for (let i=0; i<n; i++) atualizarJogo(j, v, false, d/n/5.4);
+  for (let i=0; i<n; i++) {
+    atualizarJogo(j, v, false, d/n/5.4);
+    // Isola a medição de caminhada. A suíte de encontros testa os golpes reais.
+    for (const e of j.inimigos) e.vida = 0;
+  }
   assert.ok(distancia(j, alvo)<0.001, 'trecho até ' + JSON.stringify(alvo));
-  assert.equal(j.inimigos.length, 0);
+  assert.ok(j.inimigos.every(e => !e.vida));
   assert.deepEqual(j.conexoes, []);
   return d;
 }
 
-test('sete áreas sem constructos, do início ao portão e de volta ao hub com a mesma jornada', () => {
+test('sete áreas com encontros limpos, do início ao portão e de volta ao hub com a mesma jornada', () => {
   const j = partida();
   assert.ok(!criarConstructos([]).some(e => e.id === 'ogum'));
   const visitadas = new Set();
@@ -46,6 +50,8 @@ test('sete áreas sem constructos, do início ao portão e de volta ao hub com a
   }
   assert.deepEqual([...visitadas], areasOgum.map(a => a.nome));
   assert.equal(visitadas.size, 7);
+  assert.equal(j.miniChefeOgumDerrotado,true);
+  assert.equal(j.inimigos.length,14);
   assert.deepEqual([...ativos], ['roca','forja','portao']);
   assert.equal(Math.round(metros), 465);
   assert.equal(Math.round(metros/5.4), 86);
@@ -70,6 +76,12 @@ test('atalho com corrente bloqueia nos dois sentidos e abre somente com a flag',
   const { x,inicio,fim,portao,flag } = atalhoOgum;
   for (const [z, alvo, dir] of [[inicio,fim,norte],[fim,inicio,sul]]) {
     const j = partida({x,z});
+    // Mesmo com o pátio limpo, o portão lateral precisa da flag.
+    for (let onda=0; j.arena && onda<3; onda++) {
+      for (const e of j.inimigos) e.vida = 0;
+      atualizarJogo(j,parado,false,0.05);
+    }
+    assert.equal(j.arena,null);
     const tempo = Math.abs(alvo-z)/5.4;
     const travado = mover(j,dir,tempo,corte);
     assert.ok(Math.abs(travado.z-portao)<1);

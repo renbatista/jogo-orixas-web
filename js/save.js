@@ -14,7 +14,9 @@ function dadosHub(dados) {
     ? dados.nivelEspada : 1;
   const ids = Array.isArray(dados.desbloqueios) ? dados.desbloqueios : [];
   const desbloqueios = [...new Set(ids.filter(id => typeof id === 'string' && id.trim() === id && id))];
-  return { nivelEspada, desbloqueios };
+  const progresso = { nivelEspada, desbloqueios };
+  if (dados.miniChefeOgumDerrotado === true) progresso.miniChefeOgumDerrotado = true;
+  return progresso;
 }
 
 export function carregar() {

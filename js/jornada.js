@@ -1,4 +1,5 @@
-import { checkpoints, mirante, pertoDoPortao } from './ogum.js';
+import { anterioresAoCheckpoint, atualizarEncontros } from './encontros.js';
+import { areaOgum, checkpoints, mirante, pertoDoPortao } from './ogum.js';
 import { aberta, cancela, distancia, distanciaBorda, forja, inicio, loja, lotes, praca, regioes, regiaoEm, saidaProxima } from './mapa.js';
 import { mover } from './movimento.js';
 import { atacar, combater, criarConstructos, vidaMaxima } from './combate.js';
@@ -12,9 +13,9 @@ function habitantes(fase, conexoes) {
 export function iniciarJornada(salvo) {
   const estado = salvo ?? { ...inicio, poderes: [], conexoes: [], vida: vidaMaxima };
   const fase = regiaoEm(estado);
-  return {
-    nivelEspada: 1, desbloqueios: [], ...estado,
-    inimigos: habitantes(fase, estado.conexoes),
+  const jogo = {
+    miniChefeOgumDerrotado: false, nivelEspada: 1, desbloqueios: [], ...estado,
+    ondas: {}, arena: null, inimigos: habitantes(fase, estado.conexoes),
     frente: { x: 0, z: -1 },
     vista: false, sobreCheckpoint: false, espera: 0, golpe: 0, ato: 0, tempoAto: 0,
     impactoAplicado: false, filaCombo: false, hitstop: 0,
@@ -25,12 +26,15 @@ export function iniciarJornada(salvo) {
     arcoAnteriorX: { ativo: false, tempo: 99, dir: { x: 0, z: 1 } },
     eventos: [], mensagem: '', tempoMensagem: 0, caminhou: !!salvo,
   };
+  if (fase === regioes[0]) atualizarEncontros(jogo);
+  return jogo;
 }
 
 // Trocar de mapa descarta perseguição, ataques pendentes, impactos e efeitos.
 function viajar(jogo, destino) {
   const { vida, poderes, conexoes, nivelEspada, desbloqueios, checkpointOgum } = jogo;
   Object.assign(jogo, iniciarJornada({
+    miniChefeOgumDerrotado: jogo.miniChefeOgumDerrotado,
     x: destino.x, z: destino.z, vida, poderes, conexoes, nivelEspada, desbloqueios, checkpointOgum,
   }));
 }
@@ -126,13 +130,20 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
       return;
     }
     const caido = jogo.retorno > 0;
+    const visita = caido && fase === regioes[0] ? jogo.inimigos : null;
     if (acao) atacar(jogo);
     combater(jogo, dt, direcao);
     if (caido && !jogo.retorno) {
+      const manter = visita && anterioresAoCheckpoint({ ...jogo, inimigos: visita });
       viajar(jogo, jogo);
+      if (manter) Object.assign(jogo, manter);
       return;
     }
-    if (jogo.retorno || jogo.hitstop > 0) return;
+    if (jogo.retorno) return;
+    if (jogo.hitstop > 0) {
+      if (fase === regioes[0]) atualizarEncontros(jogo);
+      return;
+    }
   }
 
   if (!jogo.ato) {
@@ -144,6 +155,7 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
     }
   }
   if (fase === regioes[0]) {
+    atualizarEncontros(jogo);
     verificarCheckpoint(jogo);
   } else if (fase && !jogo.conexoes.includes(fase.id) && jogo.inimigos.some(e => !e.vida)) {
     restaurar(jogo, fase);
@@ -170,11 +182,20 @@ export function orientacao(jogo, toque) {
     const alvo = saida ? ' · ' + saida.nome : local === 'Voltar' ? ' · Encruzilhada' : '';
     return (toque ? 'Toque em ' : 'Espaço ou J · ') + local + alvo;
   }
+  if (regiaoEm(jogo) === regioes[0]) {
+    const area = areaOgum(jogo).id;
+    if (area === 'trilhos' && jogo.inimigos.some(e => e.area === area && !e.emPausa && e.vida && distancia(jogo,e)<13)) {
+      return toque ? 'Toque em Atacar em sequência para combinar golpes' : 'Espaço ou J em sequência · Combine os cortes';
+    }
+    if (jogo.inimigos.some(e => e.area === area && e.tipo === 'automato' && e.preparo > 0)) {
+      return 'Golpe pesado · Saia do círculo';
+    }
+  }
   if (!jogo.caminhou) return toque ? 'Arraste o controle para caminhar' : 'Use WASD ou as setas para caminhar';
   if (!jogo.poderes.includes('corte') && distancia(jogo, cancela) < 2.2) {
     return 'Ferrugem bloqueia a passagem · Falta o corte';
   }
-  if (jogo.inimigos.some(e => e.vida && distancia(jogo, e) < 5)) {
+  if (!jogo.arena && jogo.inimigos.some(e => e.vida && !e.emPausa && (!e.area || e.area === areaOgum(jogo).id) && distancia(jogo, e) < 5)) {
     return toque ? 'Toque em Atacar perto do constructo' : 'Espaço · Atacar de perto';
   }
   return '';

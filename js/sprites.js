@@ -1,3 +1,4 @@
+import { alturaOgum } from './ogum.js';
 import * as T from 'three';
 import { inclinacaoCamera } from './camera.js';
 import { distancia, sobrePonte } from './mapa.js';
@@ -22,8 +23,13 @@ const ANCORA_Y_NORM = (CELULA_PX - ANCORA_Y) / CELULA_PX;
 const CONSTRUCTO_CELULA = 192;
 const CONSTRUCTO_ANCORA_Y = 178;
 const CONSTRUCTO_CORPO_PX = 128;
-const CONSTRUCTO_ALTURA_CORPO = 3.35;
-const CONSTRUCTO_ESCALA = (CONSTRUCTO_ALTURA_CORPO / CONSTRUCTO_CORPO_PX) * CONSTRUCTO_CELULA;
+const folhasMaior = ['constructo-andando.png', 'constructo-ataque-morte.png'];
+// Provisório. Cada tipo pode apontar para outro par de folhas de mesma grade.
+const aparencias = {
+  menor: { arquivos: folhasMaior, altura: 2.2, cor: [2.1, 1.48, 1.12] },
+  automato: { arquivos: folhasMaior, altura: 3.8, cor: [0.18, 0.19, 0.22] },
+  maior: { arquivos: folhasMaior, altura: 3.35, cor: [1, 1, 1] },
+};
 const CONSTRUCTO_ANCORA_NORM = (CONSTRUCTO_CELULA - CONSTRUCTO_ANCORA_Y) / CONSTRUCTO_CELULA;
 
 // Paleta oficial de Ogum para partículas de impacto.
@@ -170,12 +176,16 @@ function inclinacaoArcoDiagonal(dir, lin) {
 }
 
 export async function personagens(cena, sombra) {
-  const [mapas, texConstructoAndando, texConstructoAtaque] = await Promise.all([
-    carregarProtagonista(),
-    textura(BASE_SPRITES + 'constructo-andando.png'),
-    textura(BASE_SPRITES + 'constructo-ataque-morte.png'),
-  ]);
-  const texConstructoAtaqueBranco = criarTexturaBranca(texConstructoAtaque);
+  const conjuntos = new Map();
+  for (const { arquivos } of Object.values(aparencias)) {
+    if (conjuntos.has(arquivos)) continue;
+    conjuntos.set(arquivos, Promise.all(arquivos.map(nome => textura(BASE_SPRITES + nome))));
+  }
+  const [mapas] = await Promise.all([carregarProtagonista(), ...conjuntos.values()]);
+  for (const [arquivos, carga] of conjuntos) {
+    const [andar, ataque] = await carga;
+    conjuntos.set(arquivos, { andar, ataque, branco: criarTexturaBranca(ataque) });
+  }
   const texArco = clonarTextura(mapas.arcos.mapa);
   const texArcoX = clonarTextura(mapas.arcos.mapa);
 
@@ -228,28 +238,34 @@ export async function personagens(cena, sombra) {
   const particulas = criarSistemaParticulas(cena);
   let passo = 0;
 
-  function criarVisualConstructo() {
-    const texAnd = clonarTextura(texConstructoAndando);
-    const texAtq = clonarTextura(texConstructoAtaque);
-    const texBranco = clonarTextura(texConstructoAtaqueBranco);
+  function criarVisualConstructo(e) {
+    const visual = aparencias[e.tipo] ?? aparencias.maior;
+    const escala = visual.altura * CONSTRUCTO_CELULA / CONSTRUCTO_CORPO_PX;
+    const { andar, ataque, branco } = conjuntos.get(visual.arquivos);
+    const texAnd = clonarTextura(andar);
+    const texAtq = clonarTextura(ataque);
+    const texBranco = clonarTextura(branco);
     const matSombraC = sombra.clone();
     matSombraC.opacity = 0.82;
     const { grupo: gr, sprite: sp, pe: peC } = personagem(
-      cena, texAnd, CONSTRUCTO_ESCALA, CONSTRUCTO_ESCALA, matSombraC, CONSTRUCTO_ANCORA_NORM,
+      cena, texAnd, escala, escala, matSombraC, CONSTRUCTO_ANCORA_NORM,
     );
     peC.geometry.dispose();
-    peC.geometry = new T.PlaneGeometry(2.75, 1.55);
+    peC.geometry = new T.PlaneGeometry(visual.altura*0.82, visual.altura*0.46);
     peC.position.y = 0.015;
     sp.renderOrder = 6;
-    const sinal = efeito(new T.RingGeometry(2.15, 2.32, 48), 0xff6527, 0.85, 4);
+    const raio = e.parametros.alcance;
+    const sinal = efeito(new T.RingGeometry(raio-0.15, raio, 48), 0xff6527, 0.85, 4);
+    const pulso = efeito(new T.RingGeometry(raio-0.08, raio, 48), 0xffdf82, 0.9, 5);
+    sinal.add(pulso);
     sinal.rotation.x = -Math.PI / 2;
     sinal.position.y = 0.03;
     const fundo = efeito(new T.PlaneGeometry(2.15, 0.2), 0x161218, 0.92, 6);
     const barra = efeito(new T.PlaneGeometry(2.02, 0.11), 0x2fa36b, 1, 7);
-    fundo.position.y = barra.position.y = 3.85;
+    fundo.position.y = barra.position.y = visual.altura + 0.5;
     fundo.rotation.x = barra.rotation.x = inclinacaoCamera;
     gr.add(sinal, fundo, barra);
-    return { grupo: gr, sprite: sp, sinal, fundo, barra, texAnd, texAtq, texBranco, ultimoEstado: null };
+    return { grupo: gr, sprite: sp, sinal, pulso, visual, fundo, barra, texAnd, texAtq, texBranco, ultimoEstado: null };
   }
 
   const inimigos = new Map();
@@ -346,7 +362,6 @@ export async function personagens(cena, sombra) {
         escombros.delete(id);
         continue;
       }
-      if (!inimigos.has(id)) inimigos.set(id, criarVisualConstructo());
       const v = inimigos.get(id);
       const d = distancia(esc, jogo);
       if (d > 18) continue;
@@ -357,7 +372,7 @@ export async function personagens(cena, sombra) {
       aplicarQuadro(v.texAtq, 8, 1, pc.quadro, 0, pc.espelho);
       v.sprite.material.color.set(0xffffff);
       v.sprite.material.opacity = esc.tempoMorte > 2.1 ? Math.max(0, 1 - (esc.tempoMorte - 2.1) / 0.7) : 1;
-      v.sprite.material.transparent = v.sprite.material.opacity < 1;
+      v.sprite.material.transparent = true;
       v.sprite.position.y = 0;
       v.sprite.material.rotation = 0;
       v.sinal.visible = v.fundo.visible = v.barra.visible = false;
@@ -365,13 +380,14 @@ export async function personagens(cena, sombra) {
 
     for (const e of jogo.inimigos) {
       const d = distancia(e, jogo);
-      if (d > 18) continue;
-      if (!inimigos.has(e.id)) inimigos.set(e.id, criarVisualConstructo());
+      if (d > 18 || (e.area && !e.vida && e.tempoMorte > 2.8)) continue;
+      if (!inimigos.has(e.id)) inimigos.set(e.id, criarVisualConstructo(e));
       const v = inimigos.get(e.id);
       v.ultimoEstado = { x: e.x, z: e.z, olharX: e.olharX ?? -1 };
       v.grupo.visible = true;
       v.sprite.material.depthTest = d > 9.5;
-      v.grupo.position.set(e.x, sobrePonte(e.x, e.z) ? 0.066 : 0.026, e.z);
+      const altura = e.area ? alturaOgum(e.z) - alturaOgum(jogo.z) : 0;
+      v.grupo.position.set(e.x, altura + (sobrePonte(e.x,e.z) ? 0.066 : 0.026), e.z);
 
       const pc = poseConstructo(e);
       if (pc.folha === 'andando') {
@@ -389,8 +405,11 @@ export async function personagens(cena, sombra) {
         aplicarQuadro(texAlvo, 8, 1, pc.quadro, 0, pc.espelho);
       }
 
-      v.sprite.material.transparent = false;
-      v.sprite.material.opacity = 1;
+      const sumindo = e.area && !e.vida && e.tempoMorte > 2.1;
+      // O piso de terra usa transparência para misturar as bordas. Desenhar
+      // depois dele evita que a trilha cubra o corpo do constructo.
+      v.sprite.material.transparent = true;
+      v.sprite.material.opacity = sumindo ? Math.max(0, (2.8-e.tempoMorte)/0.7) : 1;
       v.sprite.position.y = e.vida > 0 && e.andando ? Math.abs(Math.sin(t * 7.5)) * 0.08 : 0;
       v.sprite.material.rotation = 0;
 
@@ -400,18 +419,21 @@ export async function personagens(cena, sombra) {
       } else if ((e.flashBranco ?? 0) > 0) {
         v.sprite.material.color.set(0xffffff);
       } else {
-        v.sprite.material.color.set(e.preparo > 0 ? 0xff9a6e : 0xffffff);
+        v.sprite.material.color.setRGB(...v.visual.cor);
+        if (e.preparo > 0) v.sprite.material.color.lerp(new T.Color(0xff9a6e), 0.58);
       }
 
       if (e.vida > 0) {
         v.sinal.visible = e.preparo > 0;
-        v.sinal.material.opacity = Math.min(1, 1 - e.preparo / 0.62);
-        v.fundo.visible = v.barra.visible = d < 9.5;
+        const fase = 1 - e.preparo / e.parametros.preparo;
+        v.sinal.material.opacity = 0.55 + 0.45*fase;
+        v.pulso.scale.setScalar(0.12 + fase*0.88);
+        v.fundo.visible = v.barra.visible = d < 9.5 && e.tipo !== 'maior';
         const max = e.vidaMax ?? vidaConstructo;
         const frac = Math.max(0.001, e.vida / max);
         v.barra.scale.x = frac;
         v.barra.position.x = (frac - 1) * 1.01;
-        v.barra.material.color.setHex(frac > 0.35 ? 0x2fa36b : 0xff6b27);
+        v.barra.material.color.setHex(frac < 0.35 ? 0xff6b27 : e.tipo === 'automato' ? 0xc0c8cc : 0x2fa36b);
       }
     }
 

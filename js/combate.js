@@ -1,10 +1,11 @@
-import { retornoOgum } from './ogum.js';
+import { criarInimigo, padrao } from './inimigos.js';
+import { areaOgum, retornoOgum } from './ogum.js';
 import { distancia, inicio, regiaoEm, regioes } from './mapa.js';
 import { deslocar } from './movimento.js';
 import { ATOS, DURACAO_RETORNO, quadroLocalNoAto } from './protagonista.js';
 
 export const vidaMaxima = 100;
-export const vidaConstructo = 90;
+export const vidaConstructo = padrao.vida;
 
 function normalizar(x, z) {
   const m = Math.hypot(x, z);
@@ -12,23 +13,8 @@ function normalizar(x, z) {
 }
 
 export function criarConstructos(conexoes) {
-  return regioes.filter(r => r.inimigo && !conexoes.includes(r.id)).map(r => ({
-    id: r.id,
-    x: r.inimigo[0],
-    z: r.inimigo[1],
-    origem: { x: r.inimigo[0], z: r.inimigo[1] },
-    vida: vidaConstructo,
-    vidaMax: vidaConstructo,
-    preparo: 0,
-    golpeVisual: 0,
-    espera: 0,
-    impacto: 0,
-    flashBranco: 0,
-    tempoMorte: 0,
-    andando: false,
-    passo: 0,
-    olharX: -1, // folha base do constructo é perfil para a esquerda (-X)
-  }));
+  return regioes.filter(r => r.inimigo && !conexoes.includes(r.id))
+    .map(r => criarInimigo(r.id, ...r.inimigo));
 }
 
 export function poseConstructo(e) {
@@ -45,7 +31,7 @@ export function poseConstructo(e) {
     return { folha: 'ataqueMorte', quadro: 2, espelho };
   }
   if (e.preparo > 0) {
-    return { folha: 'ataqueMorte', quadro: e.preparo > 0.22 ? 0 : 1, espelho };
+    return { folha: 'ataqueMorte', quadro: e.preparo > (e.parametros?.preparo ?? 0.62)*0.36 ? 0 : 1, espelho };
   }
   if (e.andando) {
     return { folha: 'andando', quadro: Math.floor(e.passo ?? 0) % 6, espelho };
@@ -69,6 +55,10 @@ export function ferir(jogo, dano) {
   return true;
 }
 
+function mesmaArea(jogo, e) {
+  return !e.area || (regiaoEm(jogo) === regioes[0] && areaOgum(jogo).id === e.area);
+}
+
 function iniciarAto(jogo, numAto) {
   const cfg = ATOS[numAto];
   jogo.ato = numAto;
@@ -80,7 +70,7 @@ function iniciarAto(jogo, numAto) {
 
   // Assistência suave de mira para o constructo vivo mais próximo dentro do alcance estendido.
   const candidatos = jogo.inimigos
-    .filter(e => e.vida > 0 && distancia(jogo, e) <= cfg.alcance + 1.1)
+    .filter(e => e.vida > 0 && mesmaArea(jogo,e) && distancia(jogo, e) <= cfg.alcance + 1.1)
     .sort((a, b) => distancia(jogo, a) - distancia(jogo, b));
   if (candidatos.length) {
     const alvo = candidatos[0];
@@ -114,7 +104,7 @@ export function atacar(jogo) {
   jogo.golpe = 0.28;
   jogo.espera = 0.48;
   const alvos = jogo.inimigos
-    .filter(e => e.vida > 0 && distancia(jogo, e) <= 2.4)
+    .filter(e => e.vida > 0 && mesmaArea(jogo,e) && distancia(jogo, e) <= 2.4)
     .sort((a, b) => distancia(jogo, a) - distancia(jogo, b));
   if (!alvos.length) return true;
   const alvo = alvos[0];
@@ -147,7 +137,7 @@ function aplicarImpactoAto(jogo, cfg) {
 
   let acertou = false;
   for (const e of jogo.inimigos) {
-    if (!e.vida) continue;
+    if (!e.vida || !mesmaArea(jogo,e)) continue;
     const d = distancia(jogo, e);
     if (d > cfg.alcance) continue;
     const dx = e.x - jogo.x;
@@ -258,6 +248,12 @@ export function combater(jogo, dt, direcao = null) {
     e.flashBranco = Math.max(0, (e.flashBranco ?? 0) - dt);
     e.golpeVisual = Math.max(0, (e.golpeVisual ?? 0) - dt);
     e.espera = Math.max(0, e.espera - dt);
+    const cfg = e.parametros ?? padrao;
+    const ativo = mesmaArea(jogo,e) && !e.emPausa;
+    if (!ativo) {
+      e.preparo = 0;
+      e.golpeVisual = 0;
+    }
     if (e.impacto) continue;
 
     const d = distancia(jogo, e);
@@ -267,19 +263,28 @@ export function combater(jogo, dt, direcao = null) {
       e.preparo = Math.max(0, e.preparo - dt);
       if (!e.preparo) {
         e.golpeVisual = 0.28;
-        if (d < 2.25) ferir(jogo, 20);
-        e.espera = 1.05;
+        if (ativo && d < cfg.alcance) ferir(jogo, cfg.dano);
+        e.espera = cfg.recuperacao;
       }
-    } else if (d < 1.85 && !e.espera) {
+    } else if (ativo && d < (e.area ? cfg.alcance : 1.85) && !e.espera) {
       const dxAlvo = jogo.x - e.x;
       if (Math.abs(dxAlvo) > 0.05) e.olharX = dxAlvo > 0 ? 1 : -1;
-      e.preparo = 0.62;
+      e.preparo = cfg.preparo;
     } else if (!e.golpeVisual) {
-      const perseguir = d < 7.8 && distancia(jogo, e.origem) < 9 && distancia(jogo, inicio) > 5.4;
+      const perseguir = e.area ? ativo && d <= 14
+        : d < 7.8 && distancia(jogo, e.origem) < 9 && distancia(jogo, inicio) > 5.4;
       const alvo = perseguir ? jogo : e.origem;
       const longe = distancia(e, alvo);
-      if (longe < (perseguir ? 1.45 : 0.15)) continue;
-      const passo = Math.min(1, dt * 2.45 / longe);
+      if (longe < (perseguir ? 1.45 : 0.15)) {
+        if (!perseguir) Object.assign(e, e.origem);
+        continue;
+      }
+      // Fora de vista, conclui o retorno sem travar em curvas ou pilares.
+      if (e.area && !ativo && d > 18) {
+        Object.assign(e,e.origem);
+        continue;
+      }
+      const passo = Math.min(1, dt * cfg.velocidade / longe);
       const dx = (alvo.x - e.x) * passo;
       const dz = (alvo.z - e.z) * passo;
       const destino = deslocar(e, dx, dz, jogo.poderes);
