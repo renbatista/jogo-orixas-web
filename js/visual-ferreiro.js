@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { construtor } from './geometria.js';
-import { blindado, golpes, travasArena } from './ferreiro.js';
+import { golpes, travasArena } from './ferreiro.js';
 import { alturaOgum, arenaOgum } from './ogum.js';
 
 const piso = alturaOgum(arenaOgum.z);
@@ -42,20 +42,6 @@ function fornalha(cena,m) {
   luz.position.set(0,1.36,0.68);
   fogo.add(luz);
   return fogo;
-}
-
-function martelo(cena,m) {
-  return montar(cena,m,({por}) => {
-    por('tronco',m.madeira,[0,0.82,0],[0.24,3.28,0.24],0xdf9051);
-    for (const y of [-0.74,0.56,1.64]) por('tronco',m.ferro,[0,y,0],[0.38,0.21,0.38]);
-    por('bloco',m.ferro,[0,2.22,0],[1.87,0.88,0.86],0xbb6846);
-    for (const s of [-1,1]) {
-      por('bloco',m.ferro,[s*0.89,2.22,0],[0.29,1.1,1.05],0xffbe80);
-      por('bloco',m.luz,[s*0.64,2.22,0.45],[0.085,0.79,0.06],0xff650d);
-    }
-    for (let i=0; i<9; i++) por('elo',m.ferro,[0.24*i,0.25-Math.sin(i*Math.PI/8)*0.82,0.2],
-      [0.39,0.31,0.3],0xffbd87,[i%2,0,0]);
-  });
 }
 
 function circulo(cena,interno,cor,opacidade) {
@@ -119,27 +105,10 @@ function mecanismos(cena,m) {
     corrente.position.set(c.x,piso,c.z);
     return corrente;
   });
-  const placas = [-1,1].map(lado => montar(cena,m,({por}) => {
-    for (let i=0; i<4; i++) {
-      por('bloco',m.ferro,[lado*0.66,1.64+i*0.41,0.69],[1.23,0.38,0.21],0xff852a,[0,lado*0.27,lado*0.11]);
-      por('bloco',m.luz,[lado*0.64,1.54+i*0.41,0.88],[1.1,0.08,0.09],0xff7514,[0,0,lado*0.11]);
-    }
-  }));
-  const nucleo = montar(cena,m,({por}) => {
-    por('elo',m.ferro,[0,0,0],[1.32,1.32,0.85]);
-    por('rocha',m.luz,[0,0,0.12],[0.93,0.93,0.95],0xffad48);
-  });
-  return (jogo,t) => {
+  return jogo => {
     const e = jogo.ferreiro;
-    nucleo.visible = !!e && e.fase >= 2 && !blindado(e);
-    if (nucleo.visible) {
-      nucleo.position.set(e.x,piso+2.75,e.z+0.72);
-      nucleo.scale.setScalar(1+0.09*Math.sin(8*t));
-    }
     for (const [i,c] of correntes.entries()) {
       c.visible = !!e && travasArena[i].disponivel(jogo);
-      placas[i].visible = c.visible;
-      if (c.visible) placas[i].position.set(e.x,piso,e.z);
     }
   };
 }
@@ -180,23 +149,15 @@ function ferramentas(cena,m) {
 export function visualFerreiro(cena,m) {
   const espalhar = ferramentas(cena,m);
   const fogo = fornalha(cena,m);
-  const arma = martelo(cena,m);
   const sinal = avisos(cena);
   const blindagem = mecanismos(cena,m);
   return (jogo,t) => {
     const e = jogo.ferreiro;
     sinal(e,m);
-    blindagem(jogo,t);
+    blindagem(jogo);
     const mudou = espalhar(jogo);
     fogo.visible = !jogo.conexoes.includes('ogum') && (!e || e.foles.length < 2);
     fogo.scale.y = (e?.foles.length === 1 ? 0.5 : 1)+Math.sin(t*10)*0.095;
-    arma.visible = !!e?.vida;
-    if (!arma.visible) return mudou;
-    const lado = e.olharX>0 ? -1 : 1;
-    const golpe = e.ataque?.tipo === 'martelo';
-    arma.position.set(e.x+lado*1.49,piso+2.1,e.z+0.57);
-    arma.scale.x = -lado;
-    arma.rotation.z = -lado*(golpe && e.golpeVisual ? 2.1 : e.preparo ? 0.15 : 0.46);
     return mudou;
   };
 }

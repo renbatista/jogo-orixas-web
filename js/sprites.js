@@ -5,6 +5,7 @@ import { inclinacaoCamera } from './camera.js';
 import { distancia, sobrePonte } from './mapa.js';
 import { radial } from './materiais.js';
 import { poseConstructo, vidaConstructo } from './combate.js';
+import { criarEstadoVisualFerreiro, folhasFerreiro, poseFerreiro } from './ferreiro.js';
 import {
   ALTURA_CORPO_PX,
   ANCORA_Y,
@@ -25,14 +26,20 @@ const CONSTRUCTO_CELULA = 192;
 const CONSTRUCTO_ANCORA_Y = 178;
 const CONSTRUCTO_CORPO_PX = 128;
 const folhasMaior = ['constructo-andando.png', 'constructo-ataque-morte.png'];
-// Provisório. Cada tipo pode apontar para outro par de folhas de mesma grade.
 const aparencias = {
-  ferreiro: { arquivos: folhasMaior, altura: 4.6, cor: [2.65, 1.02, 0.49] },
   menor: { arquivos: folhasMaior, altura: 2.2, cor: [2.1, 1.48, 1.12] },
   automato: { arquivos: folhasMaior, altura: 3.8, cor: [0.18, 0.19, 0.22] },
   maior: { arquivos: folhasMaior, altura: 3.35, cor: [1, 1, 1] },
 };
 const CONSTRUCTO_ANCORA_NORM = (CONSTRUCTO_CELULA - CONSTRUCTO_ANCORA_Y) / CONSTRUCTO_CELULA;
+
+// Chefão Ferreiro de Ferrugem: folhas dedicadas 256×256, âncora (128, 236), corpo ~4.6 m.
+const FERREIRO_CELULA = 256;
+const FERREIRO_ANCORA_Y = 236;
+const FERREIRO_CORPO_PX = 160;
+const FERREIRO_ALTURA = 4.6;
+const FERREIRO_ESCALA = (FERREIRO_ALTURA / FERREIRO_CORPO_PX) * FERREIRO_CELULA;
+const FERREIRO_ANCORA_NORM = (FERREIRO_CELULA - FERREIRO_ANCORA_Y) / FERREIRO_CELULA;
 
 // Paleta oficial de Ogum para partículas de impacto.
 const CORES_OGUM = [0xffffff, 0xe8e3d5, 0x2fa36b, 0x1e6b4f, 0x12355b];
@@ -177,13 +184,27 @@ function inclinacaoArcoDiagonal(dir, lin) {
   return 0;
 }
 
+async function carregarFerreiro() {
+  const mapas = {};
+  await Promise.all(Object.entries(folhasFerreiro).map(async ([nome, [arquivo, colunas, linhas]]) => {
+    const mapa = await textura(BASE_SPRITES + arquivo);
+    mapa.repeat.set(1 / colunas, 1 / linhas);
+    mapas[nome] = { mapa, branco: criarTexturaBranca(mapa), colunas, linhas };
+  }));
+  return mapas;
+}
+
 export async function personagens(cena, sombra) {
   const conjuntos = new Map();
   for (const { arquivos } of Object.values(aparencias)) {
     if (conjuntos.has(arquivos)) continue;
     conjuntos.set(arquivos, Promise.all(arquivos.map(nome => textura(BASE_SPRITES + nome))));
   }
-  const [mapas] = await Promise.all([carregarProtagonista(), ...conjuntos.values()]);
+  const [mapas, mapasFerreiro] = await Promise.all([
+    carregarProtagonista(),
+    carregarFerreiro(),
+    ...conjuntos.values(),
+  ]);
   for (const [arquivos, carga] of conjuntos) {
     const [andar, ataque] = await carga;
     conjuntos.set(arquivos, { andar, ataque, branco: criarTexturaBranca(ataque) });
@@ -241,7 +262,39 @@ export async function personagens(cena, sombra) {
   const particulas = criarSistemaParticulas(cena);
   let passo = 0;
 
+  function criarVisualFerreiro(e) {
+    const folhasLocal = {};
+    for (const [nome, info] of Object.entries(mapasFerreiro)) {
+      folhasLocal[nome] = {
+        mapa: clonarTextura(info.mapa),
+        branco: clonarTextura(info.branco),
+        colunas: info.colunas,
+        linhas: info.linhas,
+      };
+    }
+    const matSombraC = sombra.clone();
+    matSombraC.opacity = 0.85;
+    const { grupo: gr, sprite: sp, pe: peC } = personagem(
+      cena, folhasLocal.entrada.mapa, FERREIRO_ESCALA, FERREIRO_ESCALA, matSombraC, FERREIRO_ANCORA_NORM,
+    );
+    peC.geometry.dispose();
+    peC.geometry = new T.PlaneGeometry(FERREIRO_ALTURA * 0.88, FERREIRO_ALTURA * 0.48);
+    peC.position.y = 0.015;
+    const sinal = { visible: false };
+    const fundo = { visible: false };
+    const barra = { visible: false };
+    return {
+      grupo: gr, sprite: sp, sinal, fundo, barra,
+      ehFerreiro: true,
+      folhasFerreiro: folhasLocal,
+      estadoVisual: criarEstadoVisualFerreiro(e),
+      referencia: e,
+      ultimoEstado: null,
+    };
+  }
+
   function criarVisualConstructo(e) {
+    if (e.tipo === 'ferreiro') return criarVisualFerreiro(e);
     const visual = aparencias[e.tipo] ?? aparencias.maior;
     const escala = visual.altura * CONSTRUCTO_CELULA / CONSTRUCTO_CORPO_PX;
     const { andar, ataque, branco } = conjuntos.get(visual.arquivos);
@@ -350,10 +403,11 @@ export async function personagens(cena, sombra) {
       spriteArcoX.visible = false;
     }
 
-    // Detecta constructos derrotados e removidos por restaurar() para concluir a animação de desmoronamento.
+    // Detecta constructos derrotados e removidos por restaurar() (ou desmonte do Ferreiro) para concluir a animação de desmoronamento.
     const idsPresentes = new Set(jogo.inimigos.map(e => e.id));
     for (const [id, v] of inimigos) {
-      if (!idsPresentes.has(id) && v.ultimoEstado && jogo.conexoes.includes(id) && !escombros.has(id)) {
+      const ferreiroDerrotado = v.ehFerreiro && (jogo.desmonte || jogo.conexoes.includes('ogum'));
+      if (!idsPresentes.has(id) && v.ultimoEstado && (jogo.conexoes.includes(id) || ferreiroDerrotado) && !escombros.has(id)) {
         escombros.set(id, { ...v.ultimoEstado, vida: 0, tempoMorte: 0 });
       }
       v.grupo.visible = false;
@@ -367,12 +421,23 @@ export async function personagens(cena, sombra) {
       }
       const v = inimigos.get(id);
       const d = distancia(esc, jogo);
-      if (d > 18) continue;
+      if (!v || d > 22) continue;
       v.grupo.visible = true;
-      v.grupo.position.set(esc.x, sobrePonte(esc.x, esc.z) ? 0.066 : 0.026, esc.z);
-      const pc = poseConstructo(esc);
-      v.sprite.material.map = v.texAtq;
-      aplicarQuadro(v.texAtq, 8, 1, pc.quadro, 0, pc.espelho);
+      const altura = esc.area ? alturaOgum(esc.z) - alturaOgum(jogo.z) : 0;
+      v.grupo.position.set(esc.x, altura + (sobrePonte(esc.x, esc.z) ? 0.066 : 0.026), esc.z);
+      if (v.ehFerreiro) {
+        const pf = poseFerreiro(esc, null, dt);
+        const refF = v.folhasFerreiro[pf.folha];
+        if (v.sprite.material.map !== refF.mapa) {
+          v.sprite.material.map = refF.mapa;
+          v.sprite.material.needsUpdate = true;
+        }
+        aplicarQuadro(refF.mapa, refF.colunas, refF.linhas, pf.quadro, 0, pf.espelho);
+      } else {
+        const pc = poseConstructo(esc);
+        v.sprite.material.map = v.texAtq;
+        aplicarQuadro(v.texAtq, 8, 1, pc.quadro, 0, pc.espelho);
+      }
       v.sprite.material.color.set(0xffffff);
       v.sprite.material.opacity = esc.tempoMorte > 2.1 ? Math.max(0, 1 - (esc.tempoMorte - 2.1) / 0.7) : 1;
       v.sprite.material.depthWrite = false;
@@ -383,13 +448,37 @@ export async function personagens(cena, sombra) {
 
     for (const e of jogo.inimigos) {
       const d = distancia(e, jogo);
-      if (d > 18 || (e.area && !e.vida && e.tempoMorte > 2.8)) continue;
+      if (d > (e.tipo === 'ferreiro' ? 26 : 18) || (e.area && !e.vida && e.tempoMorte > 2.8)) continue;
       if (!inimigos.has(e.id)) inimigos.set(e.id, criarVisualConstructo(e));
       const v = inimigos.get(e.id);
-      v.ultimoEstado = { x: e.x, z: e.z, olharX: e.olharX ?? -1 };
+      v.ultimoEstado = { x: e.x, z: e.z, olharX: e.olharX ?? -1, area: e.area };
       v.grupo.visible = true;
       const altura = e.area ? alturaOgum(e.z) - alturaOgum(jogo.z) : 0;
       v.grupo.position.set(e.x, altura + (sobrePonte(e.x,e.z) ? 0.066 : 0.026), e.z);
+
+      if (v.ehFerreiro) {
+        if (v.referencia !== e) {
+          v.referencia = e;
+          v.estadoVisual = criarEstadoVisualFerreiro(e);
+        }
+        const pf = poseFerreiro(e, v.estadoVisual, dt);
+        const refF = v.folhasFerreiro[pf.folha];
+        const texAlvo = (e.flashBranco ?? 0) > 0 && e.vida > 0 ? refF.branco : refF.mapa;
+        if (v.sprite.material.map !== texAlvo) {
+          v.sprite.material.map = texAlvo;
+          v.sprite.material.needsUpdate = true;
+        }
+        aplicarQuadro(texAlvo, refF.colunas, refF.linhas, pf.quadro, 0, pf.espelho);
+        const sumindo = !e.vida && e.tempoMorte > 2.1;
+        v.sprite.material.depthWrite = e.vida > 0;
+        v.sprite.material.opacity = sumindo ? Math.max(0, (2.8 - e.tempoMorte) / 0.7) : 1;
+        v.sprite.material.color.set(0xffffff);
+        v.sprite.position.y = e.vida > 0 && e.andando && !e.preparo && !e.golpeVisual
+          ? Math.abs(Math.sin(t * 5.8)) * 0.12
+          : 0;
+        v.sprite.material.rotation = 0;
+        continue;
+      }
 
       const pc = poseConstructo(e);
       if (pc.folha === 'andando') {
@@ -420,17 +509,15 @@ export async function personagens(cena, sombra) {
         v.sprite.material.color.set(0xffffff);
       } else {
         v.sprite.material.color.setRGB(...v.visual.cor);
-        if (e === jogo.ferreiro && e.fase === 2 && e.foles.length < 2)
-          v.sprite.material.color.setRGB(3.4,1.9-e.foles.length*0.55,0.32);
         if (e.preparo > 0) v.sprite.material.color.lerp(new T.Color(0xff9a6e), 0.58);
       }
 
       if (e.vida > 0) {
-        v.sinal.visible = e.preparo > 0 && e !== jogo.ferreiro;
+        v.sinal.visible = e.preparo > 0;
         const fase = 1 - e.preparo / e.parametros.preparo;
         v.sinal.material.opacity = 0.55 + 0.45*fase;
         v.pulso.scale.setScalar(0.12 + fase*0.88);
-        v.fundo.visible = v.barra.visible = e.tipo !== 'maior' && e !== jogo.ferreiro;
+        v.fundo.visible = v.barra.visible = e.tipo !== 'maior';
         const max = e.vidaMax ?? vidaConstructo;
         const frac = Math.max(0.001, e.vida / max);
         v.barra.scale.x = frac;

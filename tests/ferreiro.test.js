@@ -1,11 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ferir } from '../js/combate.js';
 import { atualizarJogo, iniciarJornada, orientacao } from '../js/jornada.js';
 import { aberta, distancia, inicio, loja, regioes } from '../js/mapa.js';
 import { livre, mover } from '../js/movimento.js';
 import { acessoArena, checkpoints, objetivoOgum } from '../js/ogum.js';
-import { alvoNaArena, blindado, golpearFerreiro, objetivoFerreiro, protegido, travasArena } from '../js/ferreiro.js';
+import {
+  alvoNaArena,
+  blindado,
+  criarEstadoVisualFerreiro,
+  folhasFerreiro,
+  golpearFerreiro,
+  objetivoFerreiro,
+  poseFerreiro,
+  protegido,
+  travasArena,
+} from '../js/ferreiro.js';
 import { carregar, salvar } from '../js/save.js';
 
 const parado = { x:0, z:0 }, norte = { x:0, z:-1 }, sul = { x:0, z:1 };
@@ -269,4 +280,95 @@ test('do checkpoint à vitória, apenas com direção e ação, sem morrer nem p
   assert.deepEqual([...fases],[1,2,3]);
   assert.equal(reforcos.size,3);
   assert.deepEqual(j.conexoes,['ogum']);
+});
+
+test('as 6 folhas 256x256 do Ferreiro batem com o manifesto em RGBA', () => {
+  const base = new URL('../assets/sprites/personagens/', import.meta.url);
+  const manifest = JSON.parse(readFileSync(new URL('manifest.json', base), 'utf8'));
+  const f = manifest.ferreiro;
+  assert.deepEqual(f.celula, [256, 256]);
+  assert.deepEqual(f.ancora, [128, 236]);
+  assert.equal(Object.keys(f.folhas).length, 6);
+  for (const [chave, [arquivo, colunas, linhas]] of Object.entries(folhasFerreiro)) {
+    assert.equal(f.folhas[chave].arquivo, arquivo);
+    assert.equal(f.folhas[chave].colunas, colunas);
+    assert.equal(f.folhas[chave].linhas, linhas);
+    const buf = readFileSync(new URL(arquivo, base));
+    assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    assert.equal(buf.readUInt32BE(16), 256 * colunas, arquivo);
+    assert.equal(buf.readUInt32BE(20), 256 * linhas, arquivo);
+    assert.equal(buf[25], 6, arquivo);
+  }
+});
+
+test('poseFerreiro liga entrada, martelo, corrente, blindagem, núcleo, dano, morte e espelho', () => {
+  const j = partida();
+  const e = j.ferreiro;
+  const v = criarEstadoVisualFerreiro(e);
+
+  // Entrada ao nascer na arena
+  e.olharX = -1;
+  assert.deepEqual(poseFerreiro(e, v, 0.05), { folha: 'entrada', quadro: 0, espelho: false });
+  assert.deepEqual(poseFerreiro(e, v, 0.80), { folha: 'entrada', quadro: 5, espelho: false });
+  assert.deepEqual(poseFerreiro(e, v, 0.20), { folha: 'martelo', quadro: 0, espelho: false });
+
+  // Martelo: preparo 1,8s (quadros 0..4), impacto no quadro 6 (índice 5) e recuperação (6..7)
+  e.ataque = { tipo: 'martelo', preparo: 1.8, pausa: 2.45 };
+  e.preparo = 1.75;
+  assert.equal(poseFerreiro(e, v, 0.01).quadro, 0);
+  e.preparo = 0.7;
+  assert.deepEqual(poseFerreiro(e, v, 0.01), { folha: 'martelo', quadro: 2, espelho: false });
+  e.preparo = 0.35;
+  assert.equal(poseFerreiro(e, v, 0.01).quadro, 3);
+  e.preparo = 0.1;
+  assert.equal(poseFerreiro(e, v, 0.01).quadro, 4);
+  e.preparo = 0;
+  e.golpeVisual = 0.30;
+  assert.deepEqual(poseFerreiro(e, v, 0.01), { folha: 'martelo', quadro: 5, espelho: false });
+  e.golpeVisual = 0;
+  e.espera = 2.0;
+  assert.equal(poseFerreiro(e, v, 0.01).quadro, 6);
+  e.espera = 0.4;
+  assert.equal(poseFerreiro(e, v, 0.01).quadro, 7);
+
+  // Corrente giratória espelhada para a direita
+  e.olharX = 2.5;
+  e.ataque = { tipo: 'corrente', preparo: 1.9, pausa: 2.25 };
+  e.preparo = 0.3;
+  assert.deepEqual(poseFerreiro(e, v, 0.01), { folha: 'corrente', quadro: 3, espelho: true });
+  e.preparo = 0;
+  e.golpeVisual = 0.25;
+  assert.deepEqual(poseFerreiro(e, v, 0.01), { folha: 'corrente', quadro: 4, espelho: true });
+  e.golpeVisual = 0.10;
+  assert.deepEqual(poseFerreiro(e, v, 0.01), { folha: 'corrente', quadro: 5, espelho: true });
+  e.golpeVisual = 0;
+  e.espera = 1.8;
+  assert.deepEqual(poseFerreiro(e, v, 0.01), { folha: 'corrente', quadro: 6, espelho: true });
+
+  // Transição para fase 2 (blindagem quente) e guarda incandescente
+  e.ataque = null;
+  e.espera = 0;
+  e.fase = 2;
+  e.foles = [];
+  assert.equal(poseFerreiro(e, v, 0.1).folha, 'blindagem');
+  assert.deepEqual(poseFerreiro(e, v, 1.1), { folha: 'blindagem', quadro: 5, espelho: true });
+
+  // Dano ao receber golpe fora de preparo/impacto
+  e.vida -= 10;
+  assert.deepEqual(poseFerreiro(e, v, 0.01), { folha: 'danoMorte', quadro: 0, espelho: true });
+  assert.deepEqual(poseFerreiro(e, v, 0.18), { folha: 'danoMorte', quadro: 1, espelho: true });
+  poseFerreiro(e, v, 0.20);
+
+  // Fase 3 (núcleo exposto) e guarda com núcleo visível
+  e.foles = [0, 1];
+  e.fase = 3;
+  assert.equal(poseFerreiro(e, v, 0.1).folha, 'nucleo');
+  assert.deepEqual(poseFerreiro(e, v, 1.1), { folha: 'nucleo', quadro: 5, espelho: true });
+
+  // Morte desmoronando (quadros 2..7)
+  e.vida = 0;
+  e.tempoMorte = 0.05;
+  assert.deepEqual(poseFerreiro(e, v, 0.01), { folha: 'danoMorte', quadro: 2, espelho: true });
+  e.tempoMorte = 1.4;
+  assert.deepEqual(poseFerreiro(e, v, 0.01), { folha: 'danoMorte', quadro: 7, espelho: true });
 });

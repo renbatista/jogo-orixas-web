@@ -178,3 +178,113 @@ export function atualizarFerreiro(e,jogo,dt,ferir) {
   const d = distancia(e,destino);
   Object.assign(e,destino,{ andando:d>0, passo:e.passo+d*1.9 });
 }
+
+// Folhas dedicadas 256×256 do Ferreiro de Ferrugem (âncora nos pés em 128, 236; perfil para a esquerda).
+export const folhasFerreiro = {
+  martelo: ['ferreiro-martelo.png', 8, 1],
+  corrente: ['ferreiro-corrente.png', 8, 1],
+  blindagem: ['ferreiro-blindagem.png', 6, 1],
+  nucleo: ['ferreiro-nucleo.png', 6, 1],
+  danoMorte: ['ferreiro-dano-morte.png', 8, 1],
+  entrada: ['ferreiro-entrada.png', 6, 1],
+};
+
+export function criarEstadoVisualFerreiro(e) {
+  return {
+    tempoEntrada: 0,
+    tempoFase2: null,
+    tempoFase3: null,
+    tempoDano: 0,
+    faseAnterior: e?.fase ?? 1,
+    nucleoAnterior: e ? (e.fase >= 2 && !blindado(e)) : false,
+    vidaAnterior: e?.vida ?? 900,
+  };
+}
+
+export function poseFerreiro(e, visual, dt = 0) {
+  const espelho = (e.olharX ?? -1) > 0;
+
+  if (!e.vida) {
+    const t = e.tempoMorte ?? 0;
+    const quadro = t < 0.20 ? 2 : t < 0.42 ? 3 : t < 0.66 ? 4 : t < 0.92 ? 5 : t < 1.25 ? 6 : 7;
+    return { folha: 'danoMorte', quadro, espelho };
+  }
+
+  if (visual) {
+    visual.tempoEntrada += dt;
+    if (e.vida < visual.vidaAnterior) visual.tempoDano = 0.28;
+    else visual.tempoDano = Math.max(0, visual.tempoDano - dt);
+    visual.vidaAnterior = e.vida;
+
+    if (e.fase === 2 && visual.faseAnterior < 2 && visual.tempoFase2 === null) {
+      visual.tempoFase2 = 0;
+    }
+    const nucleoAberto = e.fase === 3 || (e.fase >= 2 && !blindado(e));
+    if (nucleoAberto && !visual.nucleoAnterior && visual.tempoFase3 === null) {
+      visual.tempoFase3 = 0;
+    }
+    visual.faseAnterior = e.fase;
+    visual.nucleoAnterior = nucleoAberto;
+
+    if (visual.tempoFase2 !== null && visual.tempoFase2 < 1.05) visual.tempoFase2 += dt;
+    if (visual.tempoFase3 !== null && visual.tempoFase3 < 1.05) visual.tempoFase3 += dt;
+  }
+
+  const a = e.ataque;
+
+  if (visual && visual.tempoEntrada < 0.95 && !a && !e.andando && e.fase === 1) {
+    const quadro = Math.min(5, Math.floor((visual.tempoEntrada / 0.95) * 6));
+    return { folha: 'entrada', quadro, espelho };
+  }
+
+  if (a?.tipo === 'martelo' && (e.preparo > 0 || (e.golpeVisual ?? 0) > 0)) {
+    if (e.preparo > 0) {
+      const p = Math.max(0, Math.min(1, 1 - e.preparo / a.preparo));
+      const quadro = p < 0.14 ? 0 : p < 0.34 ? 1 : p < 0.62 ? 2 : p < 0.88 ? 3 : 4;
+      return { folha: 'martelo', quadro, espelho };
+    }
+    // Impacto no quadro 6 (índice 5).
+    return { folha: 'martelo', quadro: 5, espelho };
+  }
+
+  if (a?.tipo === 'corrente' && (e.preparo > 0 || (e.golpeVisual ?? 0) > 0)) {
+    if (e.preparo > 0) {
+      const p = Math.max(0, Math.min(1, 1 - e.preparo / a.preparo));
+      const quadro = p < 0.20 ? 0 : p < 0.45 ? 1 : p < 0.72 ? 2 : 3;
+      return { folha: 'corrente', quadro, espelho };
+    }
+    return { folha: 'corrente', quadro: e.golpeVisual > 0.18 ? 4 : 5, espelho };
+  }
+
+  if (visual && visual.tempoFase3 !== null && visual.tempoFase3 < 1.05) {
+    const quadro = Math.min(5, Math.floor((visual.tempoFase3 / 1.05) * 6));
+    return { folha: 'nucleo', quadro, espelho };
+  }
+
+  if (visual && visual.tempoFase2 !== null && visual.tempoFase2 < 1.05) {
+    const quadro = Math.min(5, Math.floor((visual.tempoFase2 / 1.05) * 6));
+    return { folha: 'blindagem', quadro, espelho };
+  }
+
+  if ((visual?.tempoDano ?? 0) > 0) {
+    return { folha: 'danoMorte', quadro: visual.tempoDano > 0.14 ? 0 : 1, espelho };
+  }
+
+  if (a?.tipo === 'martelo' && e.espera > 0) {
+    const pausa = e.repetir ? 0.8 : a.pausa;
+    return { folha: 'martelo', quadro: e.espera > pausa * 0.45 ? 6 : 7, espelho };
+  }
+
+  if (a?.tipo === 'corrente' && e.espera > 0) {
+    return { folha: 'corrente', quadro: e.espera > a.pausa * 0.45 ? 6 : 7, espelho };
+  }
+
+  if (e.fase === 3 || (e.fase >= 2 && !blindado(e))) {
+    return { folha: 'nucleo', quadro: 5, espelho };
+  }
+  if (e.fase === 2 && blindado(e)) {
+    return { folha: 'blindagem', quadro: 5, espelho };
+  }
+  return { folha: 'martelo', quadro: 0, espelho };
+}
+
