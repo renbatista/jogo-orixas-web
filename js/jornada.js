@@ -195,7 +195,7 @@ export function orientacao(jogo, toque) {
   if (!jogo.poderes.includes('corte') && distancia(jogo, cancela) < 2.2) {
     return 'Ferrugem bloqueia a passagem · Falta o corte';
   }
-  if (jogo.inimigos.some(e => e.vida && !e.emPausa && (!e.area || e.area === areaOgum(jogo).id) && distancia(jogo, e) < 5)) {
+  if (!jogo.arena && jogo.inimigos.some(e => e.vida && !e.emPausa && (!e.area || e.area === areaOgum(jogo).id) && distancia(jogo, e) < 5)) {
     return toque ? 'Toque em Atacar perto do constructo' : 'Espaço · Atacar de perto';
   }
   return '';

@@ -96,6 +96,14 @@ export function atualizarInterface(jogo) {
   const fase = regiaoEm(jogo);
   obter('jogo').classList.toggle('estrada-ogum', fase === regioes[0]);
   escrever('lugar', fase === regioes[0] ? areaOgum(jogo).nome : fase?.nome ?? 'Encruzilhada · zona segura');
+  const maior = jogo.arena === 'ramal' && jogo.inimigos.find(e => e.tipo === 'maior' && e.vida);
+  obter('mini-chefe').hidden = !maior;
+  if (maior) {
+    const barra = obter('vida-maior');
+    barra.max = maior.vidaMax;
+    barra.value = maior.vida;
+    escrever('vida-maior-texto', maior.vida + ' / ' + maior.vidaMax);
+  }
   const acao = interacao(jogo) ?? (fase ? 'Atacar' : '');
   obter('acao').hidden = !acao;
   obter('atalho-acao').hidden = !acao;
