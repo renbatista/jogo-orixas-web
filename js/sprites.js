@@ -420,6 +420,8 @@ export async function personagens(cena, sombra) {
         v.sprite.material.color.set(0xffffff);
       } else {
         v.sprite.material.color.setRGB(...v.visual.cor);
+        if (e === jogo.ferreiro && e.fase === 2 && e.foles.length < 2)
+          v.sprite.material.color.setRGB(3.4,1.9-e.foles.length*0.55,0.32);
         if (e.preparo > 0) v.sprite.material.color.lerp(new T.Color(0xff9a6e), 0.58);
       }
 

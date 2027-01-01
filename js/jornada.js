@@ -180,6 +180,7 @@ export function orientacao(jogo, toque) {
   }
   if (portaoSelado(jogo)) return selo;
   if (jogo.ferreiro?.preparo) {
+    if (jogo.ferreiro.ataque.segunda) return 'Segunda martelada · Saia da marca';
     return jogo.ferreiro.ataque.tipo === 'martelo' ? 'Martelo · Saia da marca e da onda'
       : 'Corrente · Afaste-se ou use os foles como abrigo';
   }

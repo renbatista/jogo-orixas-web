@@ -152,7 +152,7 @@ function aplicarImpactoAto(jogo, cfg) {
     if (e.area === 'arena' && protegido(jogo,e)) continue;
     acertou = true;
     if (e === jogo.ferreiro) {
-      const dano = golpearFerreiro(e,cfg.dano);
+      const dano = golpearFerreiro(jogo,cfg.dano);
       jogo.eventos.push({ tipo:'acerto', x:e.x, z:e.z, ato:cfg.ato, dano, morreu:!e.vida });
       continue;
     }
@@ -277,7 +277,7 @@ export function combater(jogo, dt, direcao = null) {
       e.preparo = Math.max(0, e.preparo - dt);
       if (!e.preparo) {
         e.golpeVisual = 0.28;
-        if (ativo && d < cfg.alcance) ferir(jogo, cfg.dano);
+        if (ativo && d < cfg.alcance && (e.area !== 'arena' || !protegido(e,jogo))) ferir(jogo, cfg.dano);
         e.espera = cfg.recuperacao;
       }
     } else if (ativo && d < (e.area ? cfg.alcance : 1.85) && !e.espera) {
@@ -285,11 +285,12 @@ export function combater(jogo, dt, direcao = null) {
       if (Math.abs(dxAlvo) > 0.05) e.olharX = dxAlvo > 0 ? 1 : -1;
       e.preparo = cfg.preparo;
     } else if (!e.golpeVisual) {
-      const perseguir = e.area ? ativo && d <= 14
+      const perseguir = e.area ? ativo && (e.area === 'arena' || d <= 14)
         : d < 7.8 && distancia(jogo, e.origem) < 9 && distancia(jogo, inicio) > 5.4;
-      const alvo = perseguir ? jogo : e.origem;
+      const desviar = perseguir && e.area === 'arena';
+      const alvo = desviar ? alvoNaArena(e,jogo) : perseguir ? jogo : e.origem;
       const longe = distancia(e, alvo);
-      if (longe < (perseguir ? 1.45 : 0.15)) {
+      if (longe < (alvo === jogo ? 1.45 : 0.15)) {
         if (!perseguir) Object.assign(e, e.origem);
         continue;
       }

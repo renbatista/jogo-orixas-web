@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { construtor } from './geometria.js';
-import { golpes } from './ferreiro.js';
+import { blindado, golpes, travasArena } from './ferreiro.js';
 import { alturaOgum, arenaOgum } from './ogum.js';
 
 const piso = alturaOgum(arenaOgum.z);
@@ -104,14 +104,57 @@ function avisos(cena) {
   };
 }
 
+function mecanismos(cena,m) {
+  const correntes = travasArena.map(c => {
+    const corrente = montar(cena,m,({por}) => {
+      // O elo brilhante marca a trava do mesmo modo que na oficina.
+      for (let i=0; i<26; i++) {
+        const a = 2*Math.PI*i/26;
+        const alvo = i === 0 || i === 13;
+        por('elo',alvo ? m.luz : m.ferro,[1.63*Math.sin(a),1.14,1.92*Math.cos(a)],
+          alvo ? [0.8,0.6,0.44] : [0.68,0.41,0.38],0xffffff,[0,a,0]);
+      }
+      por('tronco',m.luz,[0,2.37,0],[1.35,0.16,1.35],0xff670e);
+    });
+    corrente.position.set(c.x,piso,c.z);
+    return corrente;
+  });
+  const placas = [-1,1].map(lado => montar(cena,m,({por}) => {
+    for (let i=0; i<4; i++) {
+      por('bloco',m.ferro,[lado*0.66,1.64+i*0.41,0.69],[1.23,0.38,0.21],0xff852a,[0,lado*0.27,lado*0.11]);
+      por('bloco',m.luz,[lado*0.64,1.54+i*0.41,0.88],[1.1,0.08,0.09],0xff7514,[0,0,lado*0.11]);
+    }
+  }));
+  const nucleo = montar(cena,m,({por}) => {
+    por('elo',m.ferro,[0,0,0],[1.32,1.32,0.85]);
+    por('rocha',m.luz,[0,0,0.12],[0.93,0.93,0.95],0xffad48);
+  });
+  return (jogo,t) => {
+    const e = jogo.ferreiro;
+    nucleo.visible = !!e && e.fase >= 2 && !blindado(e);
+    if (nucleo.visible) {
+      nucleo.position.set(e.x,piso+2.75,e.z+0.72);
+      nucleo.scale.setScalar(1+0.09*Math.sin(8*t));
+    }
+    for (const [i,c] of correntes.entries()) {
+      c.visible = !!e && travasArena[i].disponivel(jogo);
+      placas[i].visible = c.visible;
+      if (c.visible) placas[i].position.set(e.x,piso,e.z);
+    }
+  };
+}
+
 export function visualFerreiro(cena,m) {
   const fogo = fornalha(cena,m);
   const arma = martelo(cena,m);
   const sinal = avisos(cena);
+  const blindagem = mecanismos(cena,m);
   return (jogo,t) => {
     const e = jogo.ferreiro;
     sinal(e,m);
-    fogo.scale.y = 1+Math.sin(t*10)*0.095;
+    blindagem(jogo,t);
+    fogo.visible = !e || e.foles.length < 2;
+    fogo.scale.y = (e?.foles.length === 1 ? 0.5 : 1)+Math.sin(t*10)*0.095;
     arma.visible = !!e?.vida;
     if (!arma.visible) return;
     const lado = e.olharX>0 ? -1 : 1;

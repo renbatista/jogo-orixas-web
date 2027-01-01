@@ -1,3 +1,4 @@
+import { objetivoFerreiro, blindado } from './ferreiro.js';
 import { acaoForja, faixa, objetivoPuzzle } from './puzzles-ogum.js';
 import { areaOgum, objetivoOgum } from './ogum.js';
 import { aberta, praca, regioes, regiaoEm } from './mapa.js';
@@ -65,7 +66,7 @@ export function prepararInterface(novo, aoComecar) {
 function objetivo(jogo) {
   const fase = regiaoEm(jogo);
   const corte = jogo.poderes.includes('corte');
-  if (jogo.ferreiro) return [jogo.ferreiro, 'Derrote o Ferreiro'];
+  if (jogo.ferreiro) return objetivoFerreiro(jogo);
   if (jogo.arena) {
     const alvo = jogo.inimigos.find(e => e.vida && e.area === jogo.arena);
     const texto = jogo.arena === 'patio' ? 'Onda ' + jogo.ondas.patio + ' de 3' : 'Derrote o Constructo Maior';
@@ -113,6 +114,7 @@ export function atualizarInterface(jogo) {
   if (maior) {
     escrever('nome-chefe', maior.parametros.nome);
     const barra = obter('vida-maior');
+    barra.classList.toggle('blindado',maior === jogo.ferreiro && blindado(maior));
     barra.max = maior.vidaMax;
     barra.value = maior.vida;
     escrever('vida-maior-texto', maior.vida + ' / ' + maior.vidaMax);

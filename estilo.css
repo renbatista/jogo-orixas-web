@@ -349,3 +349,5 @@ body.retorno::after { background: #0c1016b0; }
 @media (orientation: portrait) {
   #folego { bottom: calc(157px + env(safe-area-inset-bottom)); width: 70vw; }
 }
+#vida-maior.blindado::-webkit-meter-optimum-value { background: repeating-linear-gradient(115deg,#fff0ad 0 5px,#f78923 5px 11px); }
+#vida-maior.blindado::-moz-meter-bar { background: repeating-linear-gradient(115deg,#fff0ad 0 5px,#f78923 5px 11px); }
