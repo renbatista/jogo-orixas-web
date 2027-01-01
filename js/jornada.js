@@ -1,3 +1,4 @@
+import { acaoForja, atualizarOficina, avisar, cortaveisOgum, usarForja } from './puzzles-ogum.js';
 import { anterioresAoCheckpoint, atualizarEncontros } from './encontros.js';
 import { progressoOgum, areaOgum, checkpoints, mirante, pertoDoPortao } from './ogum.js';
 import { aberta, cancela, distancia, distanciaBorda, forja, inicio, loja, lotes, praca, regioes, regiaoEm, saidaProxima } from './mapa.js';
@@ -15,7 +16,8 @@ export function iniciarJornada(salvo) {
   const fase = regiaoEm(estado);
   const jogo = {
     miniChefeOgumDerrotado: false, nivelEspada: 1, desbloqueios: [], ...estado,
-    puzzlesOgum: progressoOgum(estado.puzzlesOgum), cortaveis: [],
+    puzzlesOgum: progressoOgum(estado.puzzlesOgum), cortaveis: fase === regioes[0] ? cortaveisOgum : [],
+    correnteSolta: null, carregandoCarvao: false, carvaoCaido: null, folego: 0, tempoFole: 0,
     ondas: {}, arena: null, inimigos: habitantes(fase, estado.conexoes),
     frente: { x: 0, z: -1 },
     vista: false, sobreCheckpoint: false, espera: 0, golpe: 0, ato: 0, tempoAto: 0,
@@ -49,6 +51,10 @@ export function interacao(jogo) {
   const fase = regiaoEm(jogo);
   if (fase === regioes[0] && distancia(jogo, mirante) <= 2.6) return jogo.vista ? 'Fechar' : 'Olhar';
   if (fase === regioes[0] && pertoDoPortao(jogo)) return 'Examinar';
+  if (fase === regioes[0]) {
+    const acao = acaoForja(jogo);
+    if (acao) return acao;
+  }
   if (fase) return distancia(jogo, fase.entrada) <= 2.6 ? 'Voltar' : null;
   if (podePegarEspada(jogo)) return 'Pegar espada';
   if (distanciaBorda(jogo, forja) <= 1.35) return 'Ver forja';
@@ -56,11 +62,6 @@ export function interacao(jogo) {
   if (lotes.some(l => distanciaBorda(jogo, l) <= 1.05)) return 'Terreno';
   const saida = saidaProxima(jogo);
   return saida && aberta(saida, jogo.conexoes) ? 'Entrar' : null;
-}
-
-function avisar(jogo, texto) {
-  jogo.mensagem = texto;
-  jogo.tempoMensagem = 3;
 }
 
 function restaurar(jogo, regiao) {
@@ -102,6 +103,7 @@ function verificarCheckpoint(jogo) {
     jogo.vida = vidaMaxima;
     avisar(jogo, 'Checkpoint ativado · Vida restaurada');
   }
+  if (ponto?.id === 'forja' && jogo.puzzlesOgum.etapaForja === 3) jogo.vida = vidaMaxima;
   jogo.sobreCheckpoint = !!ponto;
 }
 
@@ -132,7 +134,8 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
     }
     const caido = jogo.retorno > 0;
     const visita = caido && fase === regioes[0] ? jogo.inimigos : null;
-    if (acao) atacar(jogo);
+    const usouForja = acao && !caido && !jogo.ato && fase === regioes[0] && usarForja(jogo);
+    if (acao && !usouForja) atacar(jogo);
     combater(jogo, dt, direcao);
     if (caido && !jogo.retorno) {
       const manter = visita && anterioresAoCheckpoint({ ...jogo, inimigos: visita });
@@ -148,7 +151,7 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
   }
 
   if (!jogo.ato) {
-    const destino = mover(jogo, direcao, dt, jogo.poderes);
+    const destino = mover(jogo, direcao, jogo.carregandoCarvao ? dt*0.58 : dt, jogo.poderes);
     if (distancia(destino, jogo) > 0) {
       if (!jogo.golpe) jogo.frente = direcao;
       if (distancia(destino, inicio) > 1.5) jogo.caminhou = true;
@@ -158,6 +161,7 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
   if (fase === regioes[0]) {
     atualizarEncontros(jogo);
     verificarCheckpoint(jogo);
+    atualizarOficina(jogo, dt);
   } else if (fase && !jogo.conexoes.includes(fase.id) && jogo.inimigos.some(e => !e.vida)) {
     restaurar(jogo, fase);
   }

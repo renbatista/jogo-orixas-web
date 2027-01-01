@@ -322,3 +322,30 @@ body.retorno::after { background: #0c1016b0; }
   #mini-chefe div { display: block; }
   #vida-maior-texto { display: none; }
 }
+
+#folego {
+  position: fixed;
+  z-index: 1;
+  left: 50%;
+  bottom: max(4vh, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(320px, 36vw);
+  padding: 10px 16px;
+  pointer-events: none;
+  text-align: center;
+  color: #fff2ce;
+  background: #100e0beb;
+  border: 1px solid var(--ouro);
+  font: 600 14px system-ui;
+}
+#folego div {
+  position: relative;
+  margin-top: 7px;
+  height: 12px;
+  background: linear-gradient(to right, #8a3b1e var(--min), #2fa36b var(--min) var(--max), #8a3b1e var(--max));
+}
+#agulha { position: absolute; top: -3px; width: 4px; height: 18px; background: white; box-shadow: 0 0 3px black; }
+#jogo:has(#folego:not([hidden])) #teclado { display: none; }
+@media (orientation: portrait) {
+  #folego { bottom: calc(157px + env(safe-area-inset-bottom)); width: 70vw; }
+}

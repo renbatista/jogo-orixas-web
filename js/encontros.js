@@ -52,7 +52,7 @@ export function atualizarEncontros(jogo) {
   if (!jogo.ondas[id]) nascer(jogo, area, 1);
   if (id === 'trilhos') tutorial(jogo, area);
   if (!arenasOgum[id]) return;
-  if (jogo.inimigos.some(e => e.area === id && e.vida > 0)) {
+  if (jogo.inimigos.some(e => e.area === id && !e.corrente && e.vida > 0)) {
     jogo.arena = id;
     return;
   }

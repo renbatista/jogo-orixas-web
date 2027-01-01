@@ -1,3 +1,4 @@
+import { acaoForja, faixa, objetivoPuzzle } from './puzzles-ogum.js';
 import { areaOgum, objetivoOgum } from './ogum.js';
 import { aberta, praca, regioes, regiaoEm } from './mapa.js';
 import { interacao, orientacao } from './jornada.js';
@@ -69,7 +70,7 @@ function objetivo(jogo) {
     const texto = jogo.arena === 'patio' ? 'Onda ' + jogo.ondas.patio + ' de 3' : 'Derrote o Constructo Maior';
     return [alvo, texto];
   }
-  if (fase === regioes[0]) return objetivoOgum(jogo, fase.entrada);
+  if (fase === regioes[0]) return objetivoPuzzle(jogo) ?? objetivoOgum(jogo, fase.entrada);
   if (fase) {
     if (jogo.conexoes.includes(fase.id)) {
       return [fase.entrada, 'Volte à encruzilhada'];
@@ -95,7 +96,17 @@ function indicarObjetivo(jogo) {
 export function atualizarInterface(jogo) {
   const fase = regiaoEm(jogo);
   obter('jogo').classList.toggle('estrada-ogum', fase === regioes[0]);
-  escrever('lugar', fase === regioes[0] ? areaOgum(jogo).nome : fase?.nome ?? 'Encruzilhada · zona segura');
+  const area = fase === regioes[0] && areaOgum(jogo);
+  const acesa = area?.id === 'forja' && jogo.puzzlesOgum.etapaForja === 3;
+  escrever('lugar', acesa ? 'Forja reacendida' : area?.nome ?? fase?.nome ?? 'Encruzilhada · zona segura');
+  const medidor = obter('folego');
+  medidor.hidden = !area || acaoForja(jogo) !== 'Bombear';
+  if (!medidor.hidden) {
+    medidor.style.setProperty('--min', faixa.min + '%');
+    medidor.style.setProperty('--max', faixa.max + '%');
+    obter('agulha').style.left = jogo.folego + '%';
+    escrever('ritmo', 'Fôlego · ' + jogo.tempoFole.toFixed(1) + ' / ' + faixa.segundos + ' s');
+  }
   const maior = jogo.arena === 'ramal' && jogo.inimigos.find(e => e.tipo === 'maior' && e.vida);
   obter('mini-chefe').hidden = !maior;
   if (maior) {
@@ -104,7 +115,7 @@ export function atualizarInterface(jogo) {
     barra.value = maior.vida;
     escrever('vida-maior-texto', maior.vida + ' / ' + maior.vidaMax);
   }
-  const acao = interacao(jogo) ?? (fase ? 'Atacar' : '');
+  const acao = interacao(jogo) ?? (fase && !jogo.carregandoCarvao ? 'Atacar' : '');
   obter('acao').hidden = !acao;
   obter('atalho-acao').hidden = !acao;
   escrever('acao', acao);

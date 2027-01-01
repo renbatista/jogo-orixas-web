@@ -1,3 +1,4 @@
+import { soltarCarvao } from './puzzles-ogum.js';
 import { cortarCenario, noArco } from './cortes.js';
 import { criarInimigo, padrao } from './inimigos.js';
 import { areaOgum, retornoOgum } from './ogum.js';
@@ -42,6 +43,7 @@ export function poseConstructo(e) {
 
 export function ferir(jogo, dano) {
   if (jogo.invulneravel > 0 || jogo.retorno > 0) return false;
+  soltarCarvao(jogo);
   jogo.vida = Math.max(0, jogo.vida - dano);
   jogo.invulneravel = 0.82;
   jogo.danoVisual = 0.26;
@@ -81,7 +83,7 @@ function iniciarAto(jogo, numAto) {
 }
 
 export function atacar(jogo) {
-  if (jogo.retorno > 0) return false;
+  if (jogo.retorno > 0 || jogo.carregandoCarvao) return false;
   const espada = jogo.poderes.includes('corte');
 
   if (espada) {
@@ -136,7 +138,7 @@ function aplicarImpactoAto(jogo, cfg) {
   }
   jogo.ultimoArco = { ato: cfg.ato, tempo: 0, dir: { ...jogo.frente } };
 
-  let acertou = cortarCenario(jogo,cfg);
+  let acertou = false;
   for (const e of jogo.inimigos) {
     if (!e.vida || !mesmaArea(jogo,e) || !noArco(jogo,e,cfg)) continue;
     const dx = e.x - jogo.x, dz = e.z - jogo.z;
@@ -154,7 +156,7 @@ function aplicarImpactoAto(jogo, cfg) {
     if (morreu) e.tempoMorte = 0;
     jogo.eventos?.push({ tipo: 'acerto', x: e.x, z: e.z, ato: cfg.ato, dano: cfg.dano, morreu });
   }
-  if (acertou) {
+  if (cortarCenario(jogo,cfg) || acertou) {
     jogo.hitstop = cfg.ato === 3 ? 0.065 : 0.04;
   }
 }
