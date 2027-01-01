@@ -1,8 +1,8 @@
 import { VELOCIDADE_MAXIMA } from './movimento.js';
 import { ATOS, DURACAO_DANO, fimPoseMs, quadroLocalNoAto, resolver5Dir, respirar } from './protagonista.js';
 
-const QUADROS_POR_METRO = 1.85;
-const QUADROS_POR_APOIO = 3;
+const QUADROS_POR_METRO = 2.47;
+const QUADROS_POR_APOIO = 4;
 const ALTURA_PASSO = 0.035;
 const APOIO_Y = 0.985;
 const APOIO_X = 1.01;

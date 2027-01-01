@@ -20,10 +20,12 @@ test('caminha em oito direções e mantém a orientação ao parar, com e sem es
   const direcoes = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]];
   for (const armado of [false, true]) {
     if (armado) j.poderes.push('corte');
+    const total = armado ? 8 : 6;
     direcoes.forEach(([x, z]) => {
       j.frente = { x, z };
-      for (let quadro = 0; quadro < 6; quadro++) {
-        const p = pose(j, 0, quadro + 0.1);
+      for (let quadro = 0; quadro < total; quadro++) {
+        const passo = (armado ? quadro : quadro * 8 / 6) + 0.1;
+        const p = pose(j, 0, passo);
         assert.equal(p.folha, armado ? 'andando' : 'desarmadoAndando');
         assert.equal(p.quadro, quadro);
         if (armado) {

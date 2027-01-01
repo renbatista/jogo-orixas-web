@@ -18,7 +18,7 @@ export const folhas = {
   desarmadoParado: ['protagonista-sem-arma-parado-4dir.png', 4, 1],
   desarmadoAndando: ['protagonista-sem-arma-andando-3dir.png', 6, 3],
   guarda: ['protagonista-espada-guarda-4dir.png', 4, 4],
-  andando: ['protagonista-espada-andando-5dir.png', 6, 5],
+  andando: ['protagonista-espada-andando-5dir.png', 8, 5],
   combo: ['protagonista-espada-combo-5dir.png', 18, 5],
   dano: ['protagonista-dano-4dir.png', 3, 4],
   quedaMorte: ['protagonista-queda-morte.png', 6, 1],
@@ -177,11 +177,11 @@ export function pose(jogo, t, passo, saida = {}) {
   }
 
   if (passo > 0 || (!armado && jogo.golpe > 0)) {
-    const quadro = jogo.golpe > 0 ? (jogo.golpe > 0.14 ? 2 : 3) : Math.floor(passo) % 6;
     if (armado) {
-      definir(saida, 'andando', quadro);
-      return resolver5Dir(frente,saida);
+      definir(saida, 'andando', Math.floor(passo) % 8);
+      return resolver5Dir(frente, saida);
     }
+    const quadro = jogo.golpe > 0 ? (jogo.golpe > 0.14 ? 2 : 3) : Math.floor(passo * 6 / 8) % 6;
     const d4 = direcao4(frente);
     return definir(saida, 'desarmadoAndando', quadro, d4 === 3 ? 1 : d4, d4 === 3);
   }

@@ -154,7 +154,7 @@
     },
     "andando": {
       "arquivo": "protagonista-espada-andando-5dir.png",
-      "colunas": 6,
+      "colunas": 8,
       "linhas": 5,
       "celula": [
         160,

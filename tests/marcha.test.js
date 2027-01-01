@@ -124,14 +124,14 @@ test('desliza na lateral sem atravessar e congela o passo ao empurrar uma parede
     assert.equal(c.passo,fase);
   }
   atualizarJogo(j,norte,false,0.1);
-  perto(atualizarPasso(c,j,j.marcha.distancia,0.1),fase+0.27*1.85);
+  perto(atualizarPasso(c,j,j.marcha.distancia,0.1),fase+0.27*2.47);
 });
 
 test('apoio, elevação e inclinação acompanham a fase e a velocidade, sem afundar os pés', () => {
   const j = partida(), c = { passo:0, inclinacao:0 };
   j.frente = leste;
   for (const fracao of [1,0.5]) {
-    const d = 1.5/1.85;
+    const d = 2/2.47;
     atualizarPasso(c,j,d,d/(5.4*fracao));
     animarCorpo(c,j,'andando',0);
     perto(c.y,0.035*fracao);
