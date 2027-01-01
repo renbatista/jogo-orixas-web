@@ -1,5 +1,5 @@
 import { VELOCIDADE_MAXIMA } from './movimento.js';
-import { ATOS, fimPoseMs, quadroLocalNoAto, resolver5Dir, respirar } from './protagonista.js';
+import { ATOS, DURACAO_DANO, fimPoseMs, quadroLocalNoAto, resolver5Dir, respirar } from './protagonista.js';
 
 const QUADROS_POR_METRO = 1.85;
 const QUADROS_POR_APOIO = 3;
@@ -17,7 +17,7 @@ export const COR_RASTRO = 0xa0ffca;
 const RECUO_PREPARO = 0.04;
 const ESCALA_PREPARO = 0.97;
 const INCLINACAO_CORTE = 4 * Math.PI/180;
-export const DURACAO_DANO = 0.26;
+export { DURACAO_DANO };
 const RECUO_DANO = 0.12;
 const TEMPO_RECUO = 0.18;
 const INCLINACAO_DANO = 3.5 * Math.PI/180;

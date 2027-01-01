@@ -204,8 +204,8 @@
     },
     "dano": {
       "arquivo": "protagonista-dano-4dir.png",
-      "colunas": 4,
-      "linhas": 1,
+      "colunas": 3,
+      "linhas": 4,
       "celula": [
         160,
         160
@@ -214,7 +214,7 @@
         80,
         146
       ],
-      "colunasDirecoes": [
+      "direcoes": [
         "south",
         "east",
         "north",

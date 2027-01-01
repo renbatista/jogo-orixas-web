@@ -4,6 +4,7 @@ export const ANCORA_X = 80;
 export const ANCORA_Y = 146;
 export const ALTURA_CORPO_PX = 92;
 export const DURACAO_RETORNO = 1.65;
+export const DURACAO_DANO = 0.26;
 
 const GUARDA = [0,1,2,3,2,1];
 const QUADRO_GUARDA_MS = 190;
@@ -19,7 +20,7 @@ export const folhas = {
   guarda: ['protagonista-espada-guarda-4dir.png', 4, 4],
   andando: ['protagonista-espada-andando-5dir.png', 6, 5],
   combo: ['protagonista-espada-combo-5dir.png', 18, 5],
-  dano: ['protagonista-dano-4dir.png', 4, 1],
+  dano: ['protagonista-dano-4dir.png', 3, 4],
   quedaMorte: ['protagonista-queda-morte.png', 6, 1],
   arcos: ['arco-corte-ogum.png', 3, 4],
 };
@@ -169,7 +170,11 @@ export function pose(jogo, t, passo, saida = {}) {
   }
 
   const danoAtivo = (jogo.danoVisual ?? 0) > 0 || (jogo.invulneravel > 0.56 && jogo.vida > 0 && jogo.vida < 100);
-  if (armado && danoAtivo) return definir(saida, 'dano', direcao4(frente));
+  if (armado && danoAtivo) {
+    const restante = (jogo.danoVisual ?? 0) > 0 ? jogo.danoVisual : jogo.invulneravel - 0.56;
+    const idade = Math.max(0, DURACAO_DANO - restante);
+    return definir(saida, 'dano', Math.min(2, Math.floor((idade / DURACAO_DANO) * 3)), direcao4(frente));
+  }
 
   if (passo > 0 || (!armado && jogo.golpe > 0)) {
     const quadro = jogo.golpe > 0 ? (jogo.golpe > 0.14 ? 2 : 3) : Math.floor(passo) % 6;

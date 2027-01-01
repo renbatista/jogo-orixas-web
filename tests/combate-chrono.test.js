@@ -131,7 +131,11 @@ test('dano em 4 direções, queda/morte em 6 quadros e estados/espelho do constr
   j.frente = { x: 0, z: -1 }; // norte
   assert.equal(ferir(j, 20), true);
   assert.equal(j.vida, vidaMaxima - 20);
-  assert.deepEqual(pose(j, 0, 0), { folha: 'dano', quadro: 2, linha: 0, espelho: false });
+  assert.deepEqual(pose(j, 0, 0), { folha: 'dano', quadro: 0, linha: 2, espelho: false });
+  combater(j, 0.09);
+  assert.deepEqual(pose(j, 0, 0), { folha: 'dano', quadro: 1, linha: 2, espelho: false });
+  combater(j, 0.09);
+  assert.deepEqual(pose(j, 0, 0), { folha: 'dano', quadro: 2, linha: 2, espelho: false });
 
   // Queda/morte espelha quando olha para a esquerda
   j.invulneravel = 0;
