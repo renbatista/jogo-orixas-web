@@ -14,7 +14,7 @@ Renan aprovou o plano em 31/12/2026. A meta para a primeira travessia completa �
 | 6. Ramal das correntes | Trilhos estreitos, correntes suspensas e recinto do mini-chefe. |
 | 7. Estrada alta | Subida, suporte de carga e terceiro checkpoint diante do portão selado. |
 
-Depois do portão fica a arena circular com trilhos e dois foles. O **Ferreiro de Ferrugem** é uma manifestação da corrupção. O combate terá três fases. A vitória restaurará a conexão com Ogum. Atravessar a cancela inicial não concede a conexão.
+Depois do portão fica a arena circular com trilhos e dois foles. O **Ferreiro de Ferrugem** é uma manifestação da corrupção. O combate tem três fases. A vitória restaura a conexão com Ogum. Atravessar a cancela inicial não concede a conexão.
 
 ## Recompensas e retorno
 
@@ -25,7 +25,7 @@ A conexão restaurada libera a loja no hub e a saída para Oxóssi. A espada e o
 1. **Entregue** — Mapa, colisões, atalho, checkpoints e retorno.
 2. **Entregue** — Encontros.
 3. **Entregue** — Puzzles de corte.
-4. Chefe em três fases.
+4. **Entregue** — Ferreiro de Ferrugem em três fases, profundidade e colisões.
 5. NPC e recompensas.
 6. Balanceamento com cronômetro.
 
@@ -58,7 +58,7 @@ Os inimigos perseguem até 14 m dentro da própria área. O círculo externo mar
 
 Durante a visita, derrotados permanecem abatidos. A morte reinicia os encontros comuns a partir da área do checkpoint, inclusive. Sem checkpoint, o retorno é à entrada. As áreas anteriores conservam o progresso daquela visita.
 
-Ao sair para o hub e reentrar, ou recarregar a página, os encontros comuns reiniciam. A derrota do mini-chefe é permanente na partida e fica em `miniChefeOgumDerrotado` no save v3. Somente o booleano verdadeiro registra a vitória. Um save anterior sem esse campo continua válido. Inimigos não dão itens ou moeda e não restauram a conexão com Ogum.
+Antes da vitória final, sair para o hub e reentrar ou recarregar a página reinicia os encontros comuns. A derrota do mini-chefe é permanente na partida e fica em `miniChefeOgumDerrotado` no save v3. Somente o booleano verdadeiro registra a vitória. Um save anterior sem esse campo continua válido. Inimigos não dão itens ou moeda e não restauram a conexão com Ogum.
 
 ## Fatia 3 — Puzzles de corte
 
@@ -69,4 +69,28 @@ A espada verifica distância e direção no instante do impacto, depois do avan�
 - **Ramal.** As três correntes param brevemente nos extremos. O contato empurra e tira até 6 pontos de vida, preservando o último ponto. Só o Ato 3 alcança o elo alto. Também é possível atravessar nos intervalos, em ambos os sentidos.
 - **Estrada alta.** A carga esmaga os inimigos sob ela ao tocar o chão. Vira cobertura sólida com passagem pelos dois lados, inclusive após morrer. Volta ao alto quando os encontros comuns são recriados numa nova visita ou recarga.
 
-O save v3 guarda em `puzzlesOgum` a etapa da forja (0 fria, 1 carvão entregue, 2 fole livre, 3 reacendida) e os identificadores das armadilhas cortadas. As etapas concluídas, os cortes permanentes e o atalho sobrevivem à morte, à saída e à recarga. O transporte em andamento e a pressão do fole são temporários. Partidas antigas sem esses campos começam com a forja fria e as armadilhas ativas. O caminho principal continua acessível sem resolver os puzzles. O portão do chefe permanece selado.
+O save v3 guarda em `puzzlesOgum` a etapa da forja (0 fria, 1 carvão entregue, 2 fole livre, 3 reacendida) e os identificadores das armadilhas cortadas. As etapas concluídas, os cortes permanentes e o atalho sobrevivem à morte, à saída e à recarga. O transporte em andamento e a pressão do fole são temporários. Partidas antigas sem esses campos começam com a forja fria e as armadilhas ativas. O caminho principal continua acessível sem resolver os puzzles. O portão do chefe permanece selado até a derrota do Constructo Maior.
+
+## Fatia 4 — Ferreiro de Ferrugem
+
+Depois de derrotar o Constructo Maior, atravesse o portão da Estrada alta. Ele se fecha atrás do protagonista. O Ferreiro é uma manifestação da corrupção com 900 de vida. O visual provisório usa o sprite do Constructo Maior a 4,6 m, com martelo, correntes e fornalha em 3D.
+
+| Fase | Como enfrentar |
+| --- | --- |
+| Martelo e corrente, até 585 de vida | Saia da marca fixa e do alcance da onda. Para evitar a corrente, afaste-se ou use a lateral de um fole como abrigo. Ataque durante a recuperação. |
+| Blindagem quente, até 270 | Cada corte causa 1 de dano com os dois foles ativos e 2 com um ativo. O primeiro elo cortado solta um menor. Só o segundo apaga a forja e libera o dano normal. A blindagem impede cair abaixo de 271 de vida. |
+| Núcleo exposto, de 270 até a vitória | Entram dois menores uma vez. O Ferreiro acelera de 2,6 para 3,75 m/s. Cada martelada da dupla marca seu próprio alvo. A corrente alcança 6,7 m. |
+
+| Ataque | Dano | Preparo e alcance |
+| --- | ---: | --- |
+| Martelo | 30 | 1,8 s e raio de 2,3 m. Na dupla, 1,55 s e 1,3 s. |
+| Onda | 12 | Anel externo anunciado junto com o martelo. Expande até 4,7 m em 0,72 s. |
+| Varredura | 18 | 1,9 s e raio de 5,6 m nas duas primeiras fases. |
+
+Fora da blindagem, o Ferreiro recebe 9% do dano do corte enquanto se move ou prepara o ataque e 29% na janela de recuperação, com arredondamento. A meta de cerca de três minutos na primeira tentativa ainda precisa de cronometragem com jogadores.
+
+Morrer devolve o protagonista ao checkpoint do portão. Os foles e o chefe reiniciam na tentativa seguinte. O save v3 usa a própria entrada `ogum` em `conexoes` como marca única de vitória. A estrada fica livre de constructos, o metal perde o tom da ferrugem e a arena continua acessível, com ferramentas sem coleta. A loja e a saída de Oxóssi abrem na encruzilhada.
+
+### Profundidade e passagem
+
+Os sprites e os arcos usam como referência o plano vertical dos pés. As construções escrevem profundidade, e o recorte alfa preserva os vazios das folhas. Uma trama fixa suaviza apenas a parte do obstáculo que cobre o protagonista. As colisões usam as bases dos objetos e permitem deslizar ao longo das paredes. A câmera se afasta gradualmente na entrada da arena para enquadrar os avisos de ataque.

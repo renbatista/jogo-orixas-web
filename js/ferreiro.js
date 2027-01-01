@@ -54,7 +54,7 @@ export function alvoNaArena(e,jogo) {
   const opcoes = [];
   for (const sx of [-1,1]) for (const sz of [-1,1]) {
     const p = { x:parede.x+sx*(parede.largura/2+0.42), z:parede.z+sz*(parede.fundo/2+0.54) };
-    if (!pisoArena(p.x,p.z) || distancia(e,p)<0.17 || cruza(e,p,parede,0.31)) continue;
+    if (!pisoArena(p.x,p.z) || distancia(e,p)<0.015 || cruza(e,p,parede,0.31)) continue;
     opcoes.push({ ...p, custo:distancia(e,p)+distancia(p,jogo)+(cruza(p,jogo,parede,0.31)?5:0) });
   }
   return opcoes.sort((a,b) => a.custo-b.custo)[0] ?? jogo;
@@ -128,7 +128,7 @@ export function golpearFerreiro(jogo,dano) {
   const e = jogo.ferreiro;
   const antes = e.vida;
   // A guarda abre na recuperação. A blindagem não se rompe por força bruta.
-  const recebido = blindado(e) ? 1+e.foles.length : Math.round(dano*(e.espera>0 ? 0.38 : 0.12));
+  const recebido = blindado(e) ? 1+e.foles.length : Math.round(dano*(e.espera>0 ? 0.29 : 0.09));
   const limiar = e.vidaMax*0.3;
   e.vida = Math.max(blindado(e) ? limiar+1 : 0, antes-recebido);
   e.flashBranco = 0.12;
@@ -173,7 +173,7 @@ export function atualizarFerreiro(e,jogo,dt,ferir) {
     return;
   }
   const alvo = alvoNaArena(e,jogo);
-  const passo = dt*(e.fase === 3 ? 3.75 : e.parametros.velocidade)/Math.max(0.01,distancia(e,alvo));
+  const passo = Math.min(1,dt*(e.fase === 3 ? 3.75 : e.parametros.velocidade)/Math.max(0.01,distancia(e,alvo)));
   const destino = deslocar(e,(alvo.x-e.x)*passo,(alvo.z-e.z)*passo,jogo.poderes);
   const d = distancia(e,destino);
   Object.assign(e,destino,{ andando:d>0, passo:e.passo+d*1.9 });

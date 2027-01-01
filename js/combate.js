@@ -292,7 +292,7 @@ export function combater(jogo, dt, direcao = null) {
       const desviar = perseguir && e.area === 'arena';
       const alvo = desviar ? alvoNaArena(e,jogo) : perseguir ? jogo : e.origem;
       const longe = distancia(e, alvo);
-      if (longe < (alvo === jogo ? 1.45 : 0.15)) {
+      if (longe < (alvo === jogo ? 1.45 : desviar ? 0.01 : 0.15)) {
         if (!perseguir) Object.assign(e, e.origem);
         continue;
       }
