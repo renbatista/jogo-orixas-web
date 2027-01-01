@@ -47,6 +47,11 @@ function tutorial(jogo, area) {
 export function atualizarEncontros(jogo) {
   const area = areaOgum(jogo);
   const id = area.id;
+  if (jogo.conexoes.includes('ogum')) {
+    // Sem ondas no retorno. A corrente do atalho ainda pode ser examinada e cortada.
+    if (id === 'patio') jogo.ondas.patio = 3;
+    return;
+  }
   if (id === 'arena') return entrarNaArena(jogo);
   if (!grupos[id] || !dentroDaArena(id, jogo.z)) return;
   if (id === 'ramal' && jogo.miniChefeOgumDerrotado) return;

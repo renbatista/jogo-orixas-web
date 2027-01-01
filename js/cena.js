@@ -136,11 +136,25 @@ export async function criarCena(leve) {
   ponte(caminho);
   mata(caminho, leve, true);
   caminho.montar();
-  const { grade, animar } = estruturas(ogum, m);
+  // Só o ferro da estrada perde a ferrugem. Conserva os mapas PBR do material.
+  const limpeza = { value:0 };
+  const ferro = m.ferro.clone();
+  ferro.onBeforeCompile = shader => {
+    m.ferro.onBeforeCompile(shader);
+    shader.uniforms.limpeza = limpeza;
+    shader.fragmentShader = 'uniform float limpeza;\n' + shader.fragmentShader.replace(
+      '#include <color_fragment>', `
+        #include <color_fragment>
+        float metal = dot(diffuseColor.rgb,vec3(0.30,0.59,0.11));
+        diffuseColor.rgb = mix(diffuseColor.rgb,vec3(0.15,0.17,0.2)+metal*0.72,limpeza);
+      `);
+  };
+  const oficina = { ...m, ferro };
+  const { grade, animar } = estruturas(ogum, oficina);
   const paisagem = paisagemOgum(ogum, m, leve);
-  const marcos = marcosOgum(ogum, m);
-  const puzzles = visuaisPuzzles(ogum, m);
-  const ferreiro = visualFerreiro(ogum,m);
+  const marcos = marcosOgum(ogum, oficina);
+  const puzzles = visuaisPuzzles(ogum, oficina);
+  const ferreiro = visualFerreiro(ogum,oficina);
   const planoAtores = new T.Group();
   cena.add(planoAtores);
   const atores = await personagens(planoAtores, g.sombra);
@@ -158,7 +172,8 @@ export async function criarCena(leve) {
     if (ogum.visible) {
       const loteNovo = paisagem(jogo.z);
       const mudouPortao = marcos(jogo);
-      ferreiro(jogo,t);
+      limpeza.value = jogo.conexoes.includes('ogum') ? (jogo.desmonte?.tempo ?? 1.4)/1.4 : 0;
+      mudou = ferreiro(jogo,t) || mudou;
       mudou = puzzles(jogo,t) || mudou;
       mudou ||= loteNovo || mudouPortao || Math.abs(sol.target.position.z-jogo.z)>11
         || Math.abs(sol.target.position.x-jogo.x)>10;

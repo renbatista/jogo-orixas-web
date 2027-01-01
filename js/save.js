@@ -21,14 +21,20 @@ function dadosHub(dados) {
   return progresso;
 }
 
+// A conexão é a única marca de vitória. Saves antigos com Ogum restaurado
+// continuam válidos, sem depender de outra flag que possa ficar divergente.
+function conexoesValidas(ids,poderes) {
+  return regioes.map(r => r.id).filter(id =>
+    Array.isArray(ids) && ids.includes(id) && (id !== 'ogum' || poderes.includes('corte')));
+}
+
 export function carregar() {
   try {
     const dados = JSON.parse(localStorage.getItem(chave));
     // Os saves da estrada usavam outra origem e guardavam só x e z.
     if (dados?.versao !== 2 && dados?.versao !== 3) return null;
     const poderes = Array.isArray(dados.poderes) && dados.poderes.includes('corte') ? ['corte'] : [];
-    const conexoes = regioes.map(r => r.id).filter(id =>
-      Array.isArray(dados.conexoes) && dados.conexoes.includes(id) && (id !== 'ogum' || poderes.length));
+    const conexoes = conexoesValidas(dados.conexoes,poderes);
     const vivo = Number.isFinite(dados.vida) && dados.vida > 0;
     const fase = regiaoEm(dados);
     const acessivel = !fase || aberta(fase, conexoes);
@@ -50,7 +56,7 @@ export function carregar() {
 export function salvar(jogo) {
   const { x, z, vida, poderes, conexoes } = jogo;
   try {
-    const dados = { versao: 3, x, z, vida, poderes, conexoes, ...dadosHub(jogo) };
+    const dados = { versao: 3, x, z, vida, poderes, conexoes:conexoesValidas(conexoes,poderes), ...dadosHub(jogo) };
     if (regiaoEm(jogo) === regioes[0]) dados.fase = 'ogum';
     const ponto = checkpointValido(jogo.checkpointOgum, poderes);
     if (ponto) dados.checkpointOgum = ponto.id;

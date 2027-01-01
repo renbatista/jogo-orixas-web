@@ -144,7 +144,41 @@ function mecanismos(cena,m) {
   };
 }
 
+// As ferramentas não são coletáveis. Destinos fixos mantêm a cena após recarga.
+function ferramentas(cena,m) {
+  const pecas = [];
+  for (let i=0; i<14; i++) {
+    const a = 2*Math.PI*i/14, raio = 4+i%4;
+    const p = montar(cena,m,({por}) => {
+      por('tronco',m.madeira,[0,0,0],[0.16,1.55,0.16],0xedb677);
+      if (i%3 === 0) {
+        for (const s of [-1,1]) por('bloco',m.ferro,[s*0.34,0.6,0],[0.78,0.16,0.2],0xbdc7ca,[0,0,-s*0.27]);
+      } else if (i%3 === 1) {
+        por('bloco',m.ferro,[0,0.65,0],[0.81,0.34,0.38]);
+      } else {
+        por('rocha',m.ferro,[0,0.77,0],[0.72,0.95,0.16]);
+      }
+    });
+    pecas.push({p,a,x:arenaOgum.x+Math.cos(a)*raio,z:arenaOgum.z+Math.sin(a)*raio});
+  }
+  return jogo => {
+    const fim = jogo.conexoes.includes('ogum');
+    const d = jogo.desmonte;
+    const mudou = pecas[0].p.visible !== fim || !!d;
+    for (const {p,a,x,z} of pecas) {
+      p.visible = fim;
+      if (!fim) continue;
+      const f = d ? Math.min(1,d.tempo/(0.94+0.31*Math.sin(a))) : 1;
+      const h = (1-f)*(2.5+5*f);
+      p.position.set(x+(1-f)*((d?.x ?? x)-x),piso+0.27+h,z+(1-f)*((d?.z ?? z)-z));
+      p.rotation.set(Math.PI/2+(1-f)*Math.PI*2,a*3,0);
+    }
+    return mudou;
+  };
+}
+
 export function visualFerreiro(cena,m) {
+  const espalhar = ferramentas(cena,m);
   const fogo = fornalha(cena,m);
   const arma = martelo(cena,m);
   const sinal = avisos(cena);
@@ -153,14 +187,16 @@ export function visualFerreiro(cena,m) {
     const e = jogo.ferreiro;
     sinal(e,m);
     blindagem(jogo,t);
-    fogo.visible = !e || e.foles.length < 2;
+    const mudou = espalhar(jogo);
+    fogo.visible = !jogo.conexoes.includes('ogum') && (!e || e.foles.length < 2);
     fogo.scale.y = (e?.foles.length === 1 ? 0.5 : 1)+Math.sin(t*10)*0.095;
     arma.visible = !!e?.vida;
-    if (!arma.visible) return;
+    if (!arma.visible) return mudou;
     const lado = e.olharX>0 ? -1 : 1;
     const golpe = e.ataque?.tipo === 'martelo';
     arma.position.set(e.x+lado*1.49,piso+2.1,e.z+0.57);
     arma.scale.x = -lado;
     arma.rotation.z = -lado*(golpe && e.golpeVisual ? 2.1 : e.preparo ? 0.15 : 0.46);
+    return mudou;
   };
 }

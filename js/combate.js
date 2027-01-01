@@ -227,6 +227,8 @@ export function combater(jogo, dt, direcao = null) {
 
     if (!jogo.impactoAplicado && tempoAntes < cfg.instanteImpacto && jogo.tempoAto >= cfg.instanteImpacto) {
       aplicarImpactoAto(jogo, cfg);
+      // O golpe fatal encerra a luta antes de qualquer impacto dos reforços.
+      if (jogo.ferreiro?.vida === 0) return;
     }
 
     const querAndar = direcao && Math.hypot(direcao.x, direcao.z) > 0.25;

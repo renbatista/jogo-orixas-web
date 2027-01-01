@@ -15,11 +15,11 @@ export function criarCamera() {
     camera.updateProjectionMatrix();
   }
   function seguir({ x, z, vista }, shakeX = 0, shakeY = 0) {
+    const fase = regiaoEm({ x });
     // Dá espaço para ler a onda inteira ao entrar no recinto.
     const abertura = fase?.id === 'ogum' ? Math.max(0,Math.min(1,(-z-412)/12)) : 0;
     const escala = (camera.aspect < 0.85 ? 1.15 : camera.aspect > 1.28 ? 1.0 : 1.05)
       * (1+0.32*abertura);
-    const fase = regiaoEm({ x });
     const piso = fase?.id === 'ogum' ? alturaOgum(z) : 0;
     const giro = vista ? Math.PI - 0.42 : 0;
     camera.rotation.set(inclinacaoCamera, giro, 0, 'YXZ');

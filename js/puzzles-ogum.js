@@ -17,6 +17,10 @@ function cortarNoPatio(jogo, corrente) {
     avisar(jogo, 'Atalho aberto · Volte à roça pelo portão lateral');
     return;
   }
+  if (jogo.conexoes.includes('ogum')) {
+    avisar(jogo,'Corrente frouxa · Observe o contrapeso');
+    return;
+  }
   const preso = criarInimigo('preso-patio', corrente.x, corrente.z - 1, 'menor', 'patio');
   preso.corrente = corrente.id;
   jogo.inimigos = jogo.inimigos.filter(e => !e.corrente);

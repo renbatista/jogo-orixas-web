@@ -20,7 +20,7 @@ export function iniciarJornada(salvo) {
     puzzlesOgum: progressoOgum(estado.puzzlesOgum), cortaveis: fase === regioes[0] ? [...cortaveisOgum, ...pendulos, suporte] : [],
     tempoOgum: 0, quedaCarga: 0, cargaCaida: false,
     correnteSolta: null, carregandoCarvao: false, carvaoCaido: null, folego: 0, tempoFole: 0,
-    ondas: {}, arena: null, ferreiro: null, inimigos: habitantes(fase, estado.conexoes),
+    ondas: {}, arena: null, ferreiro: null, desmonte: null, inimigos: habitantes(fase, estado.conexoes),
     frente: { x: 0, z: -1 },
     vista: false, sobreCheckpoint: false, espera: 0, golpe: 0, ato: 0, tempoAto: 0,
     impactoAplicado: false, filaCombo: false, hitstop: 0,
@@ -73,6 +73,17 @@ function restaurar(jogo, regiao) {
   avisar(jogo, 'Conexão restaurada · ' + regiao.nome);
 }
 
+function concluirOgum(jogo) {
+  const { x,z } = jogo.ferreiro;
+  jogo.desmonte = { x,z,tempo:0 };
+  jogo.ferreiro = null;
+  jogo.arena = null;
+  jogo.correnteSolta = null;
+  jogo.cortaveis = jogo.cortaveis.filter(c => !c.id.startsWith('fole-arena-'));
+  restaurar(jogo,regioes[0]);
+  avisar(jogo,'Conexão com Ogum restaurada · A ferrugem se desfez');
+}
+
 function agirNoHub(jogo) {
   switch (interacao(jogo)) {
     case 'Pegar espada':
@@ -111,6 +122,10 @@ function verificarCheckpoint(jogo) {
 
 export function atualizarJogo(jogo, direcao, acao, dt) {
   const zAnterior = jogo.z;
+  if (jogo.desmonte) {
+    jogo.desmonte.tempo += dt;
+    if (jogo.desmonte.tempo >= 1.4) jogo.desmonte = null;
+  }
   jogo.tempoMensagem = Math.max(0, jogo.tempoMensagem - dt);
   const fase = regiaoEm(jogo);
   if (!fase) {
@@ -140,6 +155,10 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
     const usouForja = acao && !caido && !jogo.ato && fase === regioes[0] && usarForja(jogo);
     if (acao && !usouForja) atacar(jogo);
     combater(jogo, dt, direcao);
+    if (jogo.ferreiro?.vida === 0 && !jogo.conexoes.includes('ogum')) {
+      concluirOgum(jogo);
+      return;
+    }
     if (caido && !jogo.retorno) {
       const manter = visita && anterioresAoCheckpoint({ ...jogo, inimigos: visita });
       if (manter) manter.cargaCaida = jogo.cargaCaida || jogo.quedaCarga > 0;
