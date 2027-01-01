@@ -64,6 +64,11 @@ export function prepararInterface(novo, aoComecar) {
 function objetivo(jogo) {
   const fase = regiaoEm(jogo);
   const corte = jogo.poderes.includes('corte');
+  if (jogo.arena) {
+    const alvo = jogo.inimigos.find(e => e.vida && e.area === jogo.arena);
+    const texto = jogo.arena === 'patio' ? 'Onda ' + jogo.ondas.patio + ' de 3' : 'Derrote o Constructo Maior';
+    return [alvo, texto];
+  }
   if (fase === regioes[0]) return objetivoOgum(jogo, fase.entrada);
   if (fase) {
     if (jogo.conexoes.includes(fase.id)) {
