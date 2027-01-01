@@ -27,6 +27,7 @@ const CONSTRUCTO_CORPO_PX = 128;
 const folhasMaior = ['constructo-andando.png', 'constructo-ataque-morte.png'];
 // Provisório. Cada tipo pode apontar para outro par de folhas de mesma grade.
 const aparencias = {
+  ferreiro: { arquivos: folhasMaior, altura: 4.6, cor: [2.65, 1.02, 0.49] },
   menor: { arquivos: folhasMaior, altura: 2.2, cor: [2.1, 1.48, 1.12] },
   automato: { arquivos: folhasMaior, altura: 3.8, cor: [0.18, 0.19, 0.22] },
   maior: { arquivos: folhasMaior, altura: 3.35, cor: [1, 1, 1] },
@@ -423,11 +424,11 @@ export async function personagens(cena, sombra) {
       }
 
       if (e.vida > 0) {
-        v.sinal.visible = e.preparo > 0;
+        v.sinal.visible = e.preparo > 0 && e !== jogo.ferreiro;
         const fase = 1 - e.preparo / e.parametros.preparo;
         v.sinal.material.opacity = 0.55 + 0.45*fase;
         v.pulso.scale.setScalar(0.12 + fase*0.88);
-        v.fundo.visible = v.barra.visible = d < 9.5 && e.tipo !== 'maior';
+        v.fundo.visible = v.barra.visible = e.tipo !== 'maior' && e !== jogo.ferreiro;
         const max = e.vidaMax ?? vidaConstructo;
         const frac = Math.max(0.001, e.vida / max);
         v.barra.scale.x = frac;

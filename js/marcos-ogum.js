@@ -3,7 +3,7 @@ import { construtor } from './geometria.js';
 import { marcoApagado } from './estruturas.js';
 import { folhagem } from './mata.js';
 import {
-  alturaOgum, armadilhasOgum, arenaOgum, arenasOgum, areasOgum, atalhoOgum, checkpoints, estruturasOgum, portaoChefe,
+  acessoArena, alturaOgum, armadilhasOgum, arenaOgum, arenasOgum, areasOgum, atalhoOgum, checkpoints, estruturasOgum, portaoChefe,
 } from './ogum.js';
 
 const azul = 0x12355b, verde = 0x1e6b4f, ferro = 0x8a8f98, ferrugem = 0x8a3b1e;
@@ -168,7 +168,7 @@ function ramal(g) {
 
 function arena(g) {
   const { x,z,raio } = arenaOgum, { m, por } = g;
-  portico(g,portaoChefe.x,portaoChefe.z,3.55,5.25,true);
+  portico(g,portaoChefe.x,portaoChefe.z,3.55,5.25,false);
   trilhos(g,[[x,z+12],[x,z-12]]);
   for (let i = 0; i < 66; i++) {
     const a = i*Math.PI/33;
@@ -252,6 +252,13 @@ export function marcosOgum(cena, m) {
         break;
     }
   }
+  const selo = new T.Group();
+  cena.add(selo);
+  const ferroGrade = construtor(selo,m);
+  for (let i=-11; i<=11; i++) ferroGrade.por('bloco',m.ferro,[80+i*0.29,12.6,-420],[0.23,5.2,0.24],ferrugem);
+  for (const h of [10.42,14.8]) ferroGrade.por('bloco',m.ferro,[80,h,-420],[7,0.28,0.36]);
+  corrente(ferroGrade,76.5,13.8,-419.74,41,0.175,1.3);
+  ferroGrade.montar();
   const grade = patio(g);
   const grades = gradesDasArenas(cena,m);
   ramal(g);
@@ -262,7 +269,9 @@ export function marcosOgum(cena, m) {
   cena.add(luz);
   return jogo => {
     const fechada = jogo.arena === 'patio' || !jogo.desbloqueios.includes(atalhoOgum.flag);
-    const mudou = grades(jogo.arena) || grade.visible !== fechada;
+    const selado = !acessoArena(jogo) || jogo.arena === 'arena';
+    const mudou = grades(jogo.arena) || grade.visible !== fechada || selo.visible !== selado;
+    selo.visible = selado;
     grade.visible = fechada;
     const ponto = checkpoints.find(p => Math.abs(jogo.z-p.z)<18);
     luz.visible = !!ponto;

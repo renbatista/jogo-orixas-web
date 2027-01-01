@@ -38,7 +38,7 @@ export function carregar() {
     // A marca de fase permite recuperar até uma coordenada X corrompida.
     const ogum = fase === regioes[0] || (dados.versao === 3 && dados.fase === 'ogum');
     const valido = vivo && acessivel && (!ogum || fase === regioes[0])
-      && livre(dados, poderes, hub.desbloqueios);
+      && livre({ x:dados.x, z:dados.z, ...hub, conexoes }, poderes, hub.desbloqueios);
     const { x, z } = valido ? dados : ogum
       ? retornoOgum({ ...hub, poderes }, regioes[0].entrada) : inicio;
     return { x, z, poderes, conexoes, ...hub, vida: vivo ? Math.min(vidaMaxima, dados.vida) : vidaMaxima };

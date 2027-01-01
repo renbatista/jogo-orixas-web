@@ -1,3 +1,4 @@
+import { visualFerreiro } from './visual-ferreiro.js';
 import { suavizarOclusao } from './profundidade.js';
 import { visuaisPuzzles } from './visual-puzzles.js';
 import { alturaOgum } from './ogum.js';
@@ -139,6 +140,7 @@ export async function criarCena(leve) {
   const paisagem = paisagemOgum(ogum, m, leve);
   const marcos = marcosOgum(ogum, m);
   const puzzles = visuaisPuzzles(ogum, m);
+  const ferreiro = visualFerreiro(ogum,m);
   const planoAtores = new T.Group();
   cena.add(planoAtores);
   const atores = await personagens(planoAtores, g.sombra);
@@ -156,6 +158,7 @@ export async function criarCena(leve) {
     if (ogum.visible) {
       const loteNovo = paisagem(jogo.z);
       const mudouPortao = marcos(jogo);
+      ferreiro(jogo,t);
       mudou = puzzles(jogo,t) || mudou;
       mudou ||= loteNovo || mudouPortao || Math.abs(sol.target.position.z-jogo.z)>11
         || Math.abs(sol.target.position.x-jogo.x)>10;

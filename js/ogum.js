@@ -135,6 +135,7 @@ export function objetivoOgum(jogo, entrada) {
   const volta = jogo.conexoes.includes('ogum') || !jogo.poderes.includes('corte');
   const area = areaOgum(jogo);
   const proxima = area === arenaOgum ? null : areasOgum[areasOgum.indexOf(area)+1];
+  if (!volta && acessoArena(jogo) && jogo.z <= -415) return [{ x:80,z:-424 }, 'Entre na arena do Ferreiro'];
   const texto = volta ? 'Volte à encruzilhada' : proxima?.nome ?? 'Portão do Ferreiro';
   // A seta segue as curvas do laço em vez de apontar através da mata.
   const a = atalhoOgum;
@@ -154,6 +155,7 @@ export const arenasOgum = {
 };
 
 export function dentroDaArena(id, z) {
+  if (id === 'arena') return z <= portaoChefe.z-0.8;
   const arena = arenasOgum[id];
   return !arena || (z <= arena.sul-0.8 && z >= arena.norte+0.8);
 }
@@ -179,4 +181,17 @@ export const carga = base('carga', cargaX, cargaZ, 5.2, 3);
 export function sobCarga(p) {
   return Math.abs(p.x-carga.x) < carga.largura/2+0.32 &&
     Math.abs(p.z-carga.z) < carga.fundo/2+0.32;
+}
+
+export function acessoArena(jogo) {
+  return jogo.miniChefeOgumDerrotado === true || jogo.conexoes?.includes('ogum') === true;
+}
+
+export function portaoSelado(jogo) {
+  return pertoDoPortao(jogo) && !acessoArena(jogo);
+}
+
+export function pisoArena(x,z) {
+  if (z > -422) return Math.abs(x-arenaOgum.x) < 2.88;
+  return Math.hypot(x-arenaOgum.x,z-arenaOgum.z) <= arenaOgum.raio-1.04;
 }

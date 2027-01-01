@@ -1,7 +1,7 @@
 import { atualizarPerigos, dicaPerigo, pendulos, suporte } from './perigos-ogum.js';
 import { acaoForja, atualizarOficina, avisar, cortaveisOgum, usarForja } from './puzzles-ogum.js';
 import { anterioresAoCheckpoint, atualizarEncontros } from './encontros.js';
-import { progressoOgum, areaOgum, checkpoints, mirante, pertoDoPortao } from './ogum.js';
+import { progressoOgum, areaOgum, checkpoints, mirante, portaoSelado } from './ogum.js';
 import { aberta, cancela, distancia, distanciaBorda, forja, inicio, loja, lotes, praca, regioes, regiaoEm, saidaProxima } from './mapa.js';
 import { mover } from './movimento.js';
 import { atacar, combater, criarConstructos, vidaMaxima } from './combate.js';
@@ -20,7 +20,7 @@ export function iniciarJornada(salvo) {
     puzzlesOgum: progressoOgum(estado.puzzlesOgum), cortaveis: fase === regioes[0] ? [...cortaveisOgum, ...pendulos, suporte] : [],
     tempoOgum: 0, quedaCarga: 0, cargaCaida: false,
     correnteSolta: null, carregandoCarvao: false, carvaoCaido: null, folego: 0, tempoFole: 0,
-    ondas: {}, arena: null, inimigos: habitantes(fase, estado.conexoes),
+    ondas: {}, arena: null, ferreiro: null, inimigos: habitantes(fase, estado.conexoes),
     frente: { x: 0, z: -1 },
     vista: false, sobreCheckpoint: false, espera: 0, golpe: 0, ato: 0, tempoAto: 0,
     impactoAplicado: false, filaCombo: false, hitstop: 0,
@@ -52,7 +52,7 @@ export function interacao(jogo) {
   if (jogo.retorno || jogo.ato) return null;
   const fase = regiaoEm(jogo);
   if (fase === regioes[0] && distancia(jogo, mirante) <= 2.6) return jogo.vista ? 'Fechar' : 'Olhar';
-  if (fase === regioes[0] && pertoDoPortao(jogo)) return 'Examinar';
+  if (fase === regioes[0] && portaoSelado(jogo)) return 'Examinar';
   if (fase === regioes[0]) {
     const acao = acaoForja(jogo);
     if (acao) return acao;
@@ -178,7 +178,11 @@ export function orientacao(jogo, toque) {
       ? 'Você caiu. Voltando ao checkpoint…' : 'Você caiu. Voltando à entrada…';
     return 'Você caiu. Voltando à encruzilhada…';
   }
-  if (pertoDoPortao(jogo)) return selo;
+  if (portaoSelado(jogo)) return selo;
+  if (jogo.ferreiro?.preparo) {
+    return jogo.ferreiro.ataque.tipo === 'martelo' ? 'Martelo · Saia da marca e da onda'
+      : 'Corrente · Afaste-se ou use os foles como abrigo';
+  }
   if (jogo.vista) return 'Vista da estrada · Mova-se para voltar';
   if (interacao(jogo) === 'Olhar') return toque ? 'Toque em Olhar · Mirante' : 'Espaço ou J · Olhar a estrada';
   if (jogo.tempoMensagem > 0) return jogo.mensagem;

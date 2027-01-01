@@ -65,6 +65,7 @@ export function prepararInterface(novo, aoComecar) {
 function objetivo(jogo) {
   const fase = regiaoEm(jogo);
   const corte = jogo.poderes.includes('corte');
+  if (jogo.ferreiro) return [jogo.ferreiro, 'Derrote o Ferreiro'];
   if (jogo.arena) {
     const alvo = jogo.inimigos.find(e => e.vida && e.area === jogo.arena);
     const texto = jogo.arena === 'patio' ? 'Onda ' + jogo.ondas.patio + ' de 3' : 'Derrote o Constructo Maior';
@@ -107,9 +108,10 @@ export function atualizarInterface(jogo) {
     obter('agulha').style.left = jogo.folego + '%';
     escrever('ritmo', 'Fôlego · ' + jogo.tempoFole.toFixed(1) + ' / ' + faixa.segundos + ' s');
   }
-  const maior = jogo.arena === 'ramal' && jogo.inimigos.find(e => e.tipo === 'maior' && e.vida);
+  const maior = jogo.ferreiro || (jogo.arena === 'ramal' && jogo.inimigos.find(e => e.tipo === 'maior' && e.vida));
   obter('mini-chefe').hidden = !maior;
   if (maior) {
+    escrever('nome-chefe', maior.parametros.nome);
     const barra = obter('vida-maior');
     barra.max = maior.vidaMax;
     barra.value = maior.vida;

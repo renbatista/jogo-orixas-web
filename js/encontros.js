@@ -1,3 +1,4 @@
+import { entrarNaArena } from './ferreiro.js';
 import { arenasOgum, areasOgum, areaOgum, dentroDaArena } from './ogum.js';
 import { criarInimigo } from './inimigos.js';
 
@@ -46,6 +47,7 @@ function tutorial(jogo, area) {
 export function atualizarEncontros(jogo) {
   const area = areaOgum(jogo);
   const id = area.id;
+  if (id === 'arena') return entrarNaArena(jogo);
   if (!grupos[id] || !dentroDaArena(id, jogo.z)) return;
   if (id === 'ramal' && jogo.miniChefeOgumDerrotado) return;
 

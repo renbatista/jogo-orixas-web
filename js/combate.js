@@ -1,3 +1,4 @@
+import { atualizarFerreiro, golpearFerreiro, protegido, alvoNaArena } from './ferreiro.js';
 import { soltarCarvao } from './puzzles-ogum.js';
 import { alvoDoCorte, cortarCenario, noArco } from './cortes.js';
 import { criarInimigo, padrao } from './inimigos.js';
@@ -148,7 +149,13 @@ function aplicarImpactoAto(jogo, cfg) {
   for (const e of jogo.inimigos) {
     if (!e.vida || !mesmaArea(jogo,e) || !noArco(jogo,e,cfg)) continue;
     const dx = e.x - jogo.x, dz = e.z - jogo.z;
+    if (e.area === 'arena' && protegido(jogo,e)) continue;
     acertou = true;
+    if (e === jogo.ferreiro) {
+      const dano = golpearFerreiro(e,cfg.dano);
+      jogo.eventos.push({ tipo:'acerto', x:e.x, z:e.z, ato:cfg.ato, dano, morreu:!e.vida });
+      continue;
+    }
     e.vida = Math.max(0, e.vida - cfg.dano);
     e.preparo = 0;
     e.golpeVisual = 0;
@@ -251,6 +258,10 @@ export function combater(jogo, dt, direcao = null) {
     e.flashBranco = Math.max(0, (e.flashBranco ?? 0) - dt);
     e.golpeVisual = Math.max(0, (e.golpeVisual ?? 0) - dt);
     e.espera = Math.max(0, e.espera - dt);
+    if (e === jogo.ferreiro) {
+      atualizarFerreiro(e,jogo,dt,ferir);
+      continue;
+    }
     const cfg = e.parametros ?? padrao;
     const ativo = mesmaArea(jogo,e) && !e.emPausa;
     if (!ativo) {
