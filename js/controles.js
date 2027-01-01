@@ -45,8 +45,10 @@ export function controles(joystick) {
   });
   window.addEventListener('blur', () => { teclas.clear(); soltar(); });
 
+  const vetor = { x:0, z:0 };
   return () => {
-    const vetor = { ...toque };
+    vetor.x = toque.x;
+    vetor.z = toque.z;
     for (const tecla of teclas) {
       const [x, z] = eixos[tecla];
       vetor.x += x;

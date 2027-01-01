@@ -25,20 +25,24 @@ function partida(pos = entrada) {
 function caminhar(j, alvo) {
   const d = distancia(j, alvo);
   const v = { x: (alvo.x-j.x)/d, z: (alvo.z-j.z)/d };
-  const n = Math.ceil(d/0.27);
-  for (let i=0; i<n; i++) {
-    // Antes de cada pêndulo, espere uma janela para cruzar pelo eixo nos dois sentidos.
-    for (const a of pendulos) {
-      const falta = (a.z-j.z)*v.z;
-      if (falta > 2 || falta <= 1.73) continue;
-      let espera = 0;
-      while (Math.abs(anguloCorrente(j.tempoOgum + falta/5.4)) < 0.78 && espera++ < 32)
-        atualizarJogo(j, parado, false, 0.05);
-    }
-    atualizarJogo(j, v, false, d/n/5.4);
+  function passo(direcao, dt) {
+    atualizarJogo(j, direcao, false, dt);
     // Isola a medição de caminhada. A suíte de encontros testa os golpes reais.
     for (const e of j.inimigos) e.vida = 0;
   }
+  // Sai do repouso em cada trecho. A rampa inicial acrescenta 50 ms ao percurso.
+  for (const a of pendulos) {
+    const falta = (a.z-j.z)*v.z;
+    if (falta <= 0 || falta >= d) continue;
+    let espera = 0;
+    while (Math.abs(anguloCorrente(j.tempoOgum + 0.05 + falta/5.4)) < 0.78 && espera++ < 32)
+      passo(parado, 0.05);
+  }
+  const freio = 5.4 * 0.12/2;
+  for (let i=0; i<200 && distancia(j,alvo)>freio+1e-8; i++) {
+    passo(v, Math.min(0.05,(distancia(j,alvo)-freio)/5.4));
+  }
+  for (let i=0; i<3; i++) passo(parado, 0.04);
   assert.ok(distancia(j, alvo)<0.001, 'trecho até ' + JSON.stringify(alvo));
   assert.ok(j.inimigos.every(e => !e.vida));
   assert.deepEqual(j.conexoes, []);

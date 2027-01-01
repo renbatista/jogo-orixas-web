@@ -3,7 +3,7 @@ import { acaoForja, atualizarOficina, avisar, cortaveisOgum, usarForja } from '.
 import { anterioresAoCheckpoint, atualizarEncontros } from './encontros.js';
 import { progressoOgum, areaOgum, checkpoints, mirante, portaoSelado } from './ogum.js';
 import { aberta, cancela, distancia, distanciaBorda, forja, inicio, loja, lotes, praca, regioes, regiaoEm, saidaProxima } from './mapa.js';
-import { mover } from './movimento.js';
+import { caminhar, criarMarcha, parar } from './movimento.js';
 import { atacar, combater, criarConstructos, vidaMaxima } from './combate.js';
 
 function habitantes(fase, conexoes) {
@@ -21,7 +21,7 @@ export function iniciarJornada(salvo) {
     tempoOgum: 0, quedaCarga: 0, cargaCaida: false,
     correnteSolta: null, carregandoCarvao: false, carvaoCaido: null, folego: 0, tempoFole: 0,
     ondas: {}, arena: null, ferreiro: null, desmonte: null, inimigos: habitantes(fase, estado.conexoes),
-    frente: { x: 0, z: -1 },
+    frente: { x: 0, z: -1 }, marcha: criarMarcha(),
     vista: false, sobreCheckpoint: false, espera: 0, golpe: 0, ato: 0, tempoAto: 0,
     impactoAplicado: false, filaCombo: false, hitstop: 0,
     // No hub o relógio de combate fica parado. A proteção permanece ativa
@@ -92,6 +92,7 @@ function agirNoHub(jogo) {
       avisar(jogo, 'Espada de Ogum adquirida · Corte');
       break;
     case 'Ver forja':
+      parar(jogo);
       return 'forja';
     case 'Loja':
       avisar(jogo, jogo.conexoes.includes('ogum')
@@ -112,6 +113,7 @@ const selo = 'Ferrugem selou o portão';
 function verificarCheckpoint(jogo) {
   const ponto = checkpoints.find(p => distancia(jogo, p) <= 2.6);
   if (ponto && !jogo.sobreCheckpoint) {
+    parar(jogo);
     jogo.checkpointOgum = ponto.id;
     jogo.vida = vidaMaxima;
     avisar(jogo, 'Checkpoint ativado · Vida restaurada');
@@ -121,6 +123,7 @@ function verificarCheckpoint(jogo) {
 }
 
 export function atualizarJogo(jogo, direcao, acao, dt) {
+  jogo.marcha.distancia = 0;
   const zAnterior = jogo.z;
   if (jogo.desmonte) {
     jogo.desmonte.tempo += dt;
@@ -135,10 +138,12 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
   } else {
     // A vista é fixa e opcional. Mover volta à câmera de jogo antes de andar.
     if (jogo.vista) {
+      parar(jogo);
       if (acao || direcao.x || direcao.z || jogo.retorno) jogo.vista = false;
       return;
     }
     if (acao && interacao(jogo) === 'Olhar') {
+      parar(jogo);
       jogo.vista = true;
       return;
     }
@@ -154,6 +159,7 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
     const visita = caido && fase === regioes[0] ? jogo.inimigos : null;
     const usouForja = acao && !caido && !jogo.ato && fase === regioes[0] && usarForja(jogo);
     if (acao && !usouForja) atacar(jogo);
+    const emPausa = jogo.hitstop > 0;
     combater(jogo, dt, direcao);
     if (jogo.ferreiro?.vida === 0 && !jogo.conexoes.includes('ogum')) {
       concluirOgum(jogo);
@@ -167,19 +173,16 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
       return;
     }
     if (jogo.retorno) return;
-    if (jogo.hitstop > 0) {
+    if (emPausa || jogo.hitstop > 0) {
+      parar(jogo);
       if (fase === regioes[0]) atualizarEncontros(jogo);
       return;
     }
   }
 
   if (!jogo.ato) {
-    const destino = mover(jogo, direcao, jogo.carregandoCarvao ? dt*0.58 : dt, jogo.poderes);
-    if (distancia(destino, jogo) > 0) {
-      if (!jogo.golpe) jogo.frente = direcao;
-      if (distancia(destino, inicio) > 1.5) jogo.caminhou = true;
-      Object.assign(jogo, destino);
-    }
+    caminhar(jogo, direcao, dt);
+    if (jogo.marcha.distancia && distancia(jogo, inicio) > 1.5) jogo.caminhou = true;
   }
   if (fase === regioes[0]) {
     atualizarEncontros(jogo);

@@ -5,7 +5,7 @@ import { alvoDoCorte, cortarCenario, noArco } from './cortes.js';
 import { criarInimigo, padrao } from './inimigos.js';
 import { areaOgum, retornoOgum } from './ogum.js';
 import { distancia, inicio, regiaoEm, regioes } from './mapa.js';
-import { deslocar } from './movimento.js';
+import { deslocar, parar } from './movimento.js';
 import { ATOS, DURACAO_RETORNO } from './protagonista.js';
 
 export const vidaMaxima = 100;
@@ -54,6 +54,7 @@ export function ferir(jogo, dano) {
   jogo.danoZ = jogo.frente.z/norma;
   jogo.eventos?.push({ tipo: 'dano-jogador', x: jogo.x, z: jogo.z });
   if (!jogo.vida) {
+    parar(jogo);
     jogo.retorno = DURACAO_RETORNO;
     jogo.ato = 0;
     jogo.tempoAto = 0;
@@ -70,10 +71,12 @@ function mesmaArea(jogo, e) {
 function avancar(jogo, metros) {
   if (metros <= 0) return;
   const passo = metros/(Math.hypot(jogo.frente.x,jogo.frente.z) || 1);
-  Object.assign(jogo, deslocar(jogo, jogo.frente.x*passo, jogo.frente.z*passo, jogo.poderes));
+  Object.assign(jogo, deslocar(jogo, jogo.frente.x*passo, jogo.frente.z*passo, jogo.poderes,
+    jogo.desbloqueios, jogo.cargaCaida, jogo.marcha?.destino, jogo.marcha?.teste));
 }
 
 function iniciarAto(jogo, numAto) {
+  parar(jogo);
   // A janela de encadeamento abre antes de terminar o segundo quadro rápido.
   // Completa somente o saldo do corte anterior na direção original.
   if (numAto > 1) {
@@ -127,6 +130,7 @@ export function atacar(jogo) {
   }
 
   if (jogo.espera > 0) return false;
+  parar(jogo);
   jogo.golpe = 0.28;
   jogo.espera = 0.48;
   const alvos = jogo.inimigos

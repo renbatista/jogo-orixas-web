@@ -1,6 +1,6 @@
 import { ferir } from './combate.js';
 import { distancia } from './mapa.js';
-import { deslocar } from './movimento.js';
+import { deslocar, parar } from './movimento.js';
 import { armadilhasOgum, carga, sobCarga } from './ogum.js';
 import { avisar } from './puzzles-ogum.js';
 
@@ -34,6 +34,7 @@ function pousarCarga(jogo) {
   jogo.cargaCaida = true;
   if (sobCarga(jogo)) {
     // Reposiciona no lado mais próximo antes de tornar o piso sólido.
+    parar(jogo);
     jogo.z = carga.z + (jogo.z < carga.z ? -1 : 1)*(carga.fundo/2+0.5);
   }
   for (const e of jogo.inimigos) {
@@ -58,6 +59,7 @@ export function atualizarPerigos(jogo, dt, zAnterior) {
     if (distancia(jogo,ponta) > 0.96) continue;
     const sentido = zAnterior < a.z ? -1 : 1;
     if (ferir(jogo,Math.max(0, Math.min(6,jogo.vida-1)))) {
+      parar(jogo);
       Object.assign(jogo,deslocar(jogo,0,sentido*1.85,jogo.poderes));
       avisar(jogo, 'Espere o balanço ou corte o elo com o Ato 3');
     }

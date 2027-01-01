@@ -1,4 +1,4 @@
-import { animarCorpo, atualizarRastro, criarRastro, COR_RASTRO } from './animacao.js';
+import { animarCorpo, atualizarPasso, atualizarRastro, criarRastro, COR_RASTRO } from './animacao.js';
 import { ancorarNosPes } from './profundidade.js';
 import { alturaOgum } from './ogum.js';
 import * as T from 'three';
@@ -293,8 +293,7 @@ export async function personagens(cena, sombra) {
   const particulas = criarSistemaParticulas(cena);
   const fantasmas = criarFantasmas(cena,mapas.combo);
   const quadroAtual = {};
-  const corpo = { y:0, escalaY:1 };
-  let passo = 0;
+  const corpo = { passo:0, inclinacao:0, intensidade:0 };
 
   function criarVisualFerreiro(e) {
     const folhasLocal = {};
@@ -377,7 +376,7 @@ export async function personagens(cena, sombra) {
 
     const { x, z, frente } = jogo;
     grupo.position.set(x, sobrePonte(x, z) ? 0.06 : 0.025, z);
-    passo = caminhada > 0.0005 && !jogo.golpe && !jogo.ato && !jogo.retorno ? passo + caminhada * 1.85 : 0;
+    const passo = atualizarPasso(corpo,jogo,caminhada,dt);
     const { folha, quadro, linha, espelho } = pose(jogo, t, passo, quadroAtual);
     animarCorpo(corpo,jogo,folha,t);
     sprite.position.set(corpo.x,corpo.y,corpo.z);

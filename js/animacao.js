@@ -1,4 +1,13 @@
+import { VELOCIDADE_MAXIMA } from './movimento.js';
 import { ATOS, fimPoseMs, quadroLocalNoAto, resolver5Dir, respirar } from './protagonista.js';
+
+const QUADROS_POR_METRO = 1.85;
+const QUADROS_POR_APOIO = 3;
+const ALTURA_PASSO = 0.035;
+const APOIO_Y = 0.985;
+const APOIO_X = 1.01;
+const INCLINACAO_PASSO = 4 * Math.PI/180;
+const SUAVIZACAO_PASSO = 0.06;
 
 export const FANTASMAS = 12;
 export const INTERVALO_RASTRO = 0.035;
@@ -44,9 +53,32 @@ function golpe(c, cfg, tempo, frente) {
   c.rotacao = -x/norma * INCLINACAO_CORTE * peso;
 }
 
+// A fase é distância acumulada. Zero só sinaliza repouso para a escolha da folha.
+export function atualizarPasso(c, jogo, distancia, dt) {
+  const anda = distancia > 0 && dt > 0 && !jogo.ato && !jogo.golpe && !jogo.retorno;
+  c.intensidade = anda ? Math.min(1,distancia/(dt*VELOCIDADE_MAXIMA)) : 0;
+  const alvo = -jogo.frente.x * INCLINACAO_PASSO * c.intensidade;
+  c.inclinacao += (alvo-c.inclinacao) * (1-Math.exp(-dt/SUAVIZACAO_PASSO));
+  if (!anda) return 0;
+  c.passo += distancia*QUADROS_POR_METRO;
+  return c.passo;
+}
+
+function andar(c) {
+  const elevacao = (1-Math.cos(c.passo*2*Math.PI/QUADROS_POR_APOIO))/2;
+  const apoio = (1-elevacao)*c.intensidade;
+  c.y = ALTURA_PASSO*elevacao*c.intensidade;
+  c.escalaY = 1-(1-APOIO_Y)*apoio;
+  c.escalaX = 1+(APOIO_X-1)*apoio;
+}
+
 export function animarCorpo(c, jogo, folha, t) {
   neutro(c);
   if (folha === 'guarda' || folha === 'desarmadoParado') respirar(c,t);
+  if (!jogo.ato && !jogo.golpe && !jogo.retorno) {
+    c.rotacao = c.inclinacao ?? 0;
+    if (c.intensidade && (folha === 'andando' || folha === 'desarmadoAndando')) andar(c);
+  }
   if (folha === 'combo' && jogo.ato) golpe(c, ATOS[jogo.ato], jogo.tempoAto, jogo.frente);
   if (jogo.danoVisual > 0 && !jogo.retorno) {
     const peso = Math.max(0,1-(DURACAO_DANO-jogo.danoVisual)/TEMPO_RECUO)**2;

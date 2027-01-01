@@ -162,7 +162,7 @@ test('nasce ao sul, olha para a espada e pega o corte uma única vez', () => {
   assert.deepEqual(j.desbloqueios, []);
   assert.equal(j.nivelEspada, 1);
   assert.equal(interacao(j), null);
-  for (let i = 0; i < 5; i++) atualizarJogo(j, j.frente, false, 0.1);
+  for (let i = 0; i < 6; i++) atualizarJogo(j, j.frente, false, 0.1);
   assert.equal(interacao(j), 'Pegar espada');
   assert.deepEqual(j.poderes, []);
   atualizarJogo(j, parado, true, 0.05);
@@ -324,7 +324,7 @@ test('trajeto jogável do nascimento a Ogum e de volta, só por movimento e inte
     assert.equal(interacao(j), rotulo);
     atualizarJogo(j, parado, true, 0.1);
   }
-  andar(0, -1, 5);
+  andar(0, -1, 6);
   agir('Pegar espada');
   andar(-1, 0, 6);
   andar(0, -1, 10);

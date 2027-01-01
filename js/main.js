@@ -101,11 +101,13 @@ async function iniciar() {
     atualizarInterface(jogo);
     gravar();
   });
+  const antes = { x:0, z:0 };
   render.setAnimationLoop(agora => {
     if (!ativo || document.hidden) return;
     const dt = Math.min(0.1, Math.max(0, agora - anterior) / 1000);
     anterior = agora;
-    const antes = { x: jogo.x, z: jogo.z };
+    antes.x = jogo.x;
+    antes.z = jogo.z;
     const puzzlesAntes = jogo.puzzlesOgum, desbloqueiosAntes = jogo.desbloqueios.length;
     const miniChefeAntes = jogo.miniChefeOgumDerrotado;
     const checkpointAntes = jogo.checkpointOgum;
@@ -130,7 +132,7 @@ async function iniciar() {
     }
     andava = passo > 0;
     atualizarInterface(jogo);
-    desenhar(agora / 1000, passo, dt);
+    desenhar(agora / 1000, jogo.marcha.distancia, dt);
   });
 }
 
