@@ -106,6 +106,7 @@ async function iniciar() {
     const dt = Math.min(0.1, Math.max(0, agora - anterior) / 1000);
     anterior = agora;
     const antes = { x: jogo.x, z: jogo.z };
+    const puzzlesAntes = jogo.puzzlesOgum, desbloqueiosAntes = jogo.desbloqueios.length;
     const miniChefeAntes = jogo.miniChefeOgumDerrotado;
     const checkpointAntes = jogo.checkpointOgum;
     const vida = jogo.vida, poderes = jogo.poderes.length, conexoes = jogo.conexoes.length;
@@ -120,7 +121,8 @@ async function iniciar() {
     }
     const transicao = regiaoEm(antes) !== regiaoEm(jogo);
     const passo = transicao ? 0 : distancia(antes, jogo);
-    if (transicao || miniChefeAntes !== jogo.miniChefeOgumDerrotado
+    if (transicao || puzzlesAntes !== jogo.puzzlesOgum || desbloqueiosAntes !== jogo.desbloqueios.length
+        || miniChefeAntes !== jogo.miniChefeOgumDerrotado
         || checkpointAntes !== jogo.checkpointOgum || vida !== jogo.vida || poderes !== jogo.poderes.length || conexoes !== jogo.conexoes.length
         || (andava && !passo) || (passo && agora > proximoSave)) {
       gravar();

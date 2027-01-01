@@ -1,3 +1,4 @@
+import { cortarCenario, noArco } from './cortes.js';
 import { criarInimigo, padrao } from './inimigos.js';
 import { areaOgum, retornoOgum } from './ogum.js';
 import { distancia, inicio, regiaoEm, regioes } from './mapa.js';
@@ -135,16 +136,10 @@ function aplicarImpactoAto(jogo, cfg) {
   }
   jogo.ultimoArco = { ato: cfg.ato, tempo: 0, dir: { ...jogo.frente } };
 
-  let acertou = false;
+  let acertou = cortarCenario(jogo,cfg);
   for (const e of jogo.inimigos) {
-    if (!e.vida || !mesmaArea(jogo,e)) continue;
-    const d = distancia(jogo, e);
-    if (d > cfg.alcance) continue;
-    const dx = e.x - jogo.x;
-    const dz = e.z - jogo.z;
-    const proj = d > 1e-5 ? (dx * jogo.frente.x + dz * jogo.frente.z) / d : 1;
-    if (d > 1.15 && proj < 0.12) continue;
-
+    if (!e.vida || !mesmaArea(jogo,e) || !noArco(jogo,e,cfg)) continue;
+    const dx = e.x - jogo.x, dz = e.z - jogo.z;
     acertou = true;
     e.vida = Math.max(0, e.vida - cfg.dano);
     e.preparo = 0;

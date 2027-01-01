@@ -1,4 +1,4 @@
-import { checkpointValido, retornoOgum } from './ogum.js';
+import { progressoOgum, checkpointValido, retornoOgum } from './ogum.js';
 import { aberta, inicio, regiaoEm, regioes } from './mapa.js';
 import { livre } from './movimento.js';
 import { vidaMaxima } from './combate.js';
@@ -16,6 +16,8 @@ function dadosHub(dados) {
   const desbloqueios = [...new Set(ids.filter(id => typeof id === 'string' && id.trim() === id && id))];
   const progresso = { nivelEspada, desbloqueios };
   if (dados.miniChefeOgumDerrotado === true) progresso.miniChefeOgumDerrotado = true;
+  const puzzles = progressoOgum(dados.puzzlesOgum);
+  if (puzzles.etapaForja || puzzles.armadilhasCortadas.length) progresso.puzzlesOgum = puzzles;
   return progresso;
 }
 

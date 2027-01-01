@@ -147,3 +147,19 @@ export function dentroDaArena(id, z) {
   const arena = arenasOgum[id];
   return !arena || (z <= arena.sul-0.8 && z >= arena.norte+0.8);
 }
+
+// O elo cortável fica junto ao eixo da corrente. Os IDs são estáveis no save v3.
+export const armadilhasOgum = [
+  { id: 'ramal-sul', x: 90, z: -270 },
+  { id: 'ramal-meio', x: 84, z: -295 },
+  { id: 'ramal-norte', x: 84, z: -330 },
+];
+
+export function progressoOgum(dados) {
+  const etapa = dados?.etapaForja;
+  const ids = dados?.armadilhasCortadas;
+  return {
+    etapaForja: Number.isInteger(etapa) && etapa >= 0 && etapa <= 3 ? etapa : 0,
+    armadilhasCortadas: armadilhasOgum.map(a => a.id).filter(id => Array.isArray(ids) && ids.includes(id)),
+  };
+}

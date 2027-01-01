@@ -1,5 +1,5 @@
 import { anterioresAoCheckpoint, atualizarEncontros } from './encontros.js';
-import { areaOgum, checkpoints, mirante, pertoDoPortao } from './ogum.js';
+import { progressoOgum, areaOgum, checkpoints, mirante, pertoDoPortao } from './ogum.js';
 import { aberta, cancela, distancia, distanciaBorda, forja, inicio, loja, lotes, praca, regioes, regiaoEm, saidaProxima } from './mapa.js';
 import { mover } from './movimento.js';
 import { atacar, combater, criarConstructos, vidaMaxima } from './combate.js';
@@ -15,6 +15,7 @@ export function iniciarJornada(salvo) {
   const fase = regiaoEm(estado);
   const jogo = {
     miniChefeOgumDerrotado: false, nivelEspada: 1, desbloqueios: [], ...estado,
+    puzzlesOgum: progressoOgum(estado.puzzlesOgum), cortaveis: [],
     ondas: {}, arena: null, inimigos: habitantes(fase, estado.conexoes),
     frente: { x: 0, z: -1 },
     vista: false, sobreCheckpoint: false, espera: 0, golpe: 0, ato: 0, tempoAto: 0,
@@ -34,7 +35,7 @@ export function iniciarJornada(salvo) {
 function viajar(jogo, destino) {
   const { vida, poderes, conexoes, nivelEspada, desbloqueios, checkpointOgum } = jogo;
   Object.assign(jogo, iniciarJornada({
-    miniChefeOgumDerrotado: jogo.miniChefeOgumDerrotado,
+    miniChefeOgumDerrotado: jogo.miniChefeOgumDerrotado, puzzlesOgum: jogo.puzzlesOgum,
     x: destino.x, z: destino.z, vida, poderes, conexoes, nivelEspada, desbloqueios, checkpointOgum,
   }));
 }
