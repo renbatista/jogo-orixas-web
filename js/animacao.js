@@ -23,7 +23,7 @@ const TEMPO_RECUO = 0.18;
 const INCLINACAO_DANO = 3.5 * Math.PI/180;
 
 function progressoCorte(cfg, tempo) {
-  const duracao = (cfg.temposMs[1]+cfg.temposMs[2])/1000;
+  const duracao = (cfg.temposMs[2]+cfg.temposMs[3])/1000;
   return Math.min(1,Math.max(0,(tempo-cfg.instanteImpacto)/duracao));
 }
 
@@ -43,7 +43,7 @@ function golpe(c, cfg, tempo, frente) {
   const x = frente.x, z = frente.z;
   const norma = Math.hypot(x,z) || 1;
   const inicio = cfg.instanteImpacto;
-  const fim = inicio + (cfg.temposMs[1]+cfg.temposMs[2])/1000;
+  const fim = inicio + (cfg.temposMs[2]+cfg.temposMs[3])/1000;
   const preparo = Math.min(1,tempo/inicio) * (1-progressoCorte(cfg,tempo));
   const volta = Math.max(0,(tempo-fim)/(fimPoseMs(cfg)/1000-fim));
   const peso = Math.sin(progressoCorte(cfg,tempo)*Math.PI/2) * Math.cos(Math.min(1,volta)*Math.PI/2);
@@ -127,7 +127,7 @@ export function atualizarRastro(r, jogo, dt, alturaPe) {
   // A posição acompanha o trecho realmente percorrido, inclusive em colisões.
   const antes = avancoAte(cfg,r.tempo);
   const trecho = avancoAte(cfg,tempo)-antes;
-  while (r.proximo <= tempo && quadroLocalNoAto(cfg,r.proximo) < 3) {
+  while (r.proximo <= tempo && quadroLocalNoAto(cfg,r.proximo) < 4) {
     const instante = r.proximo;
     r.proximo += INTERVALO_RASTRO;
     const idade = tempo-instante;

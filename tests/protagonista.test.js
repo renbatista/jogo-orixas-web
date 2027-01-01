@@ -49,7 +49,7 @@ test('pegar a espada durante um empurrão inicia a guarda sem disparar cortes', 
   assert.equal(pose(j, 0, 0).folha, 'guarda');
 });
 
-test('combo usa 12 quadros nas 8 direções com espelho, sem mudar de folha ao receber dano', () => {
+test('combo usa 18 quadros nas 8 direções com espelho, sem mudar de folha ao receber dano', () => {
   const j = iniciarJornada({ ...regioes[0].entrada, z: -12, vida: 100, poderes: ['corte'], conexoes: [] });
   j.inimigos = []; // isola apenas a sequência visual nas 8 direções
   const direcoes = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]];
@@ -65,7 +65,7 @@ test('combo usa 12 quadros nas 8 direções com espelho, sem mudar de folha ao r
     for (let ato=1; ato<=3; ato++) {
       while (j.ato === ato) {
         const p = pose(j, 0, 0.2);
-        if (j.tempoAto < [0,0.430,0.425,0.520][ato]) {
+        if (j.tempoAto < [0,0.520,0.520,0.630][ato]) {
           assert.equal(p.folha, 'combo');
           assert.equal(p.linha, esperado.linha);
           assert.equal(p.espelho, esperado.espelho);
@@ -78,7 +78,7 @@ test('combo usa 12 quadros nas 8 direções com espelho, sem mudar de folha ao r
       }
     }
 
-    assert.deepEqual([...quadros].sort((a, b) => a - b), Array.from({ length: 12 }, (_, i) => i));
+    assert.deepEqual([...quadros].sort((a, b) => a - b), Array.from({ length: 18 }, (_, i) => i));
   }
 });
 
@@ -148,14 +148,15 @@ test('os cortes conferem alcance e frente no impacto e a morte cancela o combo',
   assert.equal(e.vida, 150);
 });
 
-test('a recuperação visual começa no limite de cada pose, inclusive na janela extra', () => {
+test('a recuperação visual usa o quadro de retorno até o fim da duração e entra em guarda na janela extra', () => {
   const j = iniciarJornada();
   j.poderes.push('corte');
-  for (const [ato,limite] of [[1,430],[2,425],[3,520]]) {
+  for (const [ato,limite] of [[1,520],[2,520],[3,630]]) {
     j.ato = ato;
     j.tempoAto = (limite-1)/1000;
-    assert.equal(pose(j,0,0).quadro,ato*4-1);
-    for (const ms of [limite,ATOS[ato].duracao*1000-1,...(ato<3 ? [520,610,759] : [])]) {
+    assert.equal(pose(j,0,0).folha,'combo');
+    assert.equal(pose(j,0,0).quadro,ato*6-1);
+    for (const ms of [limite,...(ato<3 ? [520,610,759] : [])]) {
       j.tempoAto = ms/1000;
       assert.equal(pose(j,0.39,0).folha,'guarda');
       assert.equal(pose(j,0.39,0).quadro,2);

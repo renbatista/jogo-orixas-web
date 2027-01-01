@@ -23,7 +23,7 @@ test('manifesto definitivo valida 160x160 do protagonista, 192x192 do constructo
   const manifest = JSON.parse(readFileSync(new URL('manifest.json', base), 'utf8'));
   assert.deepEqual(manifest.celula, [160, 160]);
   assert.deepEqual(manifest.ancora, [80, 146]);
-  assert.deepEqual(manifest.combo.impactos, [1, 5, 9]);
+  assert.deepEqual(manifest.combo.impactos, [2, 8, 14]);
   assert.equal(manifest.notas, undefined);
 
   for (const info of Object.values(manifest.folhas)) {

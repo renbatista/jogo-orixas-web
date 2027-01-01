@@ -27,7 +27,8 @@ test('guarda visual preserva os limiares de impacto, de encadeamento e de cancel
       const k = partida();
       k.ato = ato;
       combater(k,tempo);
-      if (tempo >= 0.45) assert.equal(pose(k,0,0).folha,'guarda');
+      if (tempo >= 0.52) assert.equal(pose(k,0,0).folha,'guarda');
+      else assert.equal(pose(k,0,0).folha,'combo');
       assert.equal(k.ato,ato);
       atacar(k);
       assert.equal(k.ato,ato+1);
@@ -47,7 +48,7 @@ test('guarda visual preserva os limiares de impacto, de encadeamento e de cancel
 test('avanço desacelera sem mudar as distâncias em quadros curtos, longos ou encadeados', () => {
   for (const [ato,distancia] of [[1,0.65],[2,0.8],[3,1.05]]) {
     const cfg = ATOS[ato];
-    const metade = cfg.instanteImpacto + (cfg.temposMs[1]+cfg.temposMs[2])/2000;
+    const metade = cfg.instanteImpacto + (cfg.temposMs[2]+cfg.temposMs[3])/2000;
     perto(avancoAte(cfg,metade),distancia*0.75);
     for (const dt of [1/120,1/60,0.05,0.1,0.4]) {
       const j = partida();
@@ -74,7 +75,7 @@ test('antecipação, inclinação e dano alteram apenas o corpo visual, sem desl
   animarCorpo(c,j,'combo',0);
   perto(c.x,-0.04);
   perto(c.escalaY,0.97);
-  j.tempoAto = 0.31;
+  j.tempoAto = 0.285;
   animarCorpo(c,j,'combo',0);
   perto(c.rotacao,-4*Math.PI/180);
   j.frente = {x:0,z:-1};
@@ -105,7 +106,7 @@ test('rastro amostra a cada 35 ms só nos quadros rápidos e conserva o estado d
   assert.equal(r.cursor,1);
   const f = r.copias[0];
   const inicial = { ...f };
-  assert.deepEqual([f.folha,f.quadro,f.linha,f.espelho],['combo',5,2,true]);
+  assert.deepEqual([f.folha,f.quadro,f.linha,f.espelho],['combo',8,2,true]);
   perto(f.x,80.04);
   perto(f.y,3);
   perto(f.escalaY,0.97);
@@ -114,7 +115,7 @@ test('rastro amostra a cada 35 ms só nos quadros rápidos e conserva o estado d
   j.tempoAto += 0.07;
   atualizarRastro(r,j,0.07,4);
   assert.equal(r.cursor,3);
-  assert.equal(r.copias[2].quadro,6);
+  assert.equal(r.copias[2].quadro,9);
   perto(f.opacidade,0.16);
   assert.deepEqual({...f,idade:0,opacidade:0.32},inicial);
   atualizarRastro(r,j,0.07,4); // hitstop, sem repetir a pose
@@ -122,7 +123,7 @@ test('rastro amostra a cada 35 ms só nos quadros rápidos e conserva o estado d
   perto(f.opacidade,0);
   j.tempoAto = 0.34;
   atualizarRastro(r,j,0.12,4);
-  assert.equal(r.cursor,5);
+  assert.equal(r.cursor,4);
   j.tempoAto = 0.7;
   atualizarRastro(r,j,0.36,4);
   assert.ok(r.copias.every(c => c.opacidade===0));
@@ -138,8 +139,8 @@ test('o pool de 12 entradas é reutilizado nos três atos sem capturar a pose fi
     }
   }
   assert.equal(r.copias.length,12);
-  assert.equal(r.cursor,3);
-  assert.ok(r.copias.every((f,i) => f===originais[i] && [1,2].includes(f.quadro%4)));
+  assert.equal(r.cursor,1);
+  assert.ok(r.copias.every((f,i) => f===originais[i] && [2,3].includes(f.quadro%6)));
 });
 
 test('fantasma mantém a postura do instante do dano, sem aplicá-lo a amostras anteriores', () => {

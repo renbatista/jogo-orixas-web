@@ -8,7 +8,6 @@ export const DURACAO_RETORNO = 1.65;
 const GUARDA = [0,1,2,3,2,1];
 const QUADRO_GUARDA_MS = 190;
 const CICLO_GUARDA_MS = GUARDA.length * QUADRO_GUARDA_MS;
-const POSE_FINAL_MS = [0,120,120,160];
 const RESPIRACAO_Y = 0.008;
 const ELEVACAO_REPOUSO = 0.01;
 
@@ -19,15 +18,19 @@ export const folhas = {
   desarmadoAndando: ['protagonista-sem-arma-andando-3dir.png', 6, 3],
   guarda: ['protagonista-espada-guarda-4dir.png', 4, 4],
   andando: ['protagonista-espada-andando-5dir.png', 6, 5],
-  combo: ['protagonista-espada-combo-5dir.png', 12, 5],
+  combo: ['protagonista-espada-combo-5dir.png', 18, 5],
   dano: ['protagonista-dano-4dir.png', 4, 1],
   quedaMorte: ['protagonista-queda-morte.png', 6, 1],
   arcos: ['arco-corte-ogum.png', 3, 4],
 };
 
-// Timing variável por ato (ms): prepara devagar, corta rápido em 1–2 quadros, segura pose final.
-export const timingComboMs = [155, 65, 90, 210, 150, 65, 90, 215, 185, 70, 105, 270];
-export const impactosLocais = [1, 5, 9];
+// Timing variável por ato (ms): 6 quadros por ato — preparo (0–1), corte (2–3), pose final (4) e retorno (5).
+export const timingComboMs = [
+  75, 80, 60, 70, 115, 120,
+  70, 80, 60, 70, 120, 120,
+  90, 95, 65, 80, 160, 140,
+];
+export const impactosLocais = [2, 8, 14];
 
 export const ATOS = [
   null,
@@ -35,7 +38,7 @@ export const ATOS = [
     ato: 1,
     nome: 'Corte cruzado',
     quadrosBase: 0,
-    temposMs: [155, 65, 90, 210],
+    temposMs: [75, 80, 60, 70, 115, 120],
     duracao: 0.52,
     instanteImpacto: 0.155,
     inicioEncadeamento: 0.25,
@@ -48,8 +51,8 @@ export const ATOS = [
   {
     ato: 2,
     nome: 'Corte em X',
-    quadrosBase: 4,
-    temposMs: [150, 65, 90, 215],
+    quadrosBase: 6,
+    temposMs: [70, 80, 60, 70, 120, 120],
     duracao: 0.52,
     instanteImpacto: 0.15,
     inicioEncadeamento: 0.24,
@@ -62,8 +65,8 @@ export const ATOS = [
   {
     ato: 3,
     nome: 'Corte central',
-    quadrosBase: 8,
-    temposMs: [185, 70, 105, 270],
+    quadrosBase: 12,
+    temposMs: [90, 95, 65, 80, 160, 140],
     duracao: 0.63,
     instanteImpacto: 0.185,
     inicioEncadeamento: 0.63,
@@ -75,7 +78,7 @@ export const ATOS = [
   },
 ];
 
-// Acumulado em ms para leitura contínua dos 12 quadros do combo.
+// Acumulado em ms para leitura contínua dos 18 quadros do combo.
 const inicioQuadro = timingComboMs.reduce((acc, ms, i) => {
   acc.push(i === 0 ? 0 : acc[i - 1] + timingComboMs[i - 1]);
   return acc;
@@ -116,7 +119,7 @@ export function quadroLocalNoAto(cfg, tempoAto) {
 }
 
 export function fimPoseMs(cfg) {
-  return cfg.temposMs[0] + cfg.temposMs[1] + cfg.temposMs[2] + POSE_FINAL_MS[cfg.ato];
+  return Math.round(cfg.duracao * 1000);
 }
 
 export function respirar(corpo, t) {
@@ -159,7 +162,7 @@ export function pose(jogo, t, passo, saida = {}) {
     const ms = tempoCombo(jogo.golpe);
     let quadro = inicioQuadro.length - 1;
     while (quadro > 0 && inicioQuadro[quadro] > ms) quadro--;
-    const cfg = ATOS[1 + Math.floor(quadro/4)];
+    const cfg = ATOS[1 + Math.floor(quadro/6)];
     if (ms - inicioQuadro[cfg.quadrosBase] >= fimPoseMs(cfg)) return guarda(saida, frente, t);
     definir(saida,'combo',quadro);
     return resolver5Dir(frente,saida);
