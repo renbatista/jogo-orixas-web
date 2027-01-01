@@ -141,3 +141,17 @@ test('o pool de 12 entradas é reutilizado nos três atos sem capturar a pose fi
   assert.equal(r.cursor,3);
   assert.ok(r.copias.every((f,i) => f===originais[i] && [1,2].includes(f.quadro%4)));
 });
+
+test('fantasma mantém a postura do instante do dano, sem aplicá-lo a amostras anteriores', () => {
+  const j = partida(), r = criarRastro(), corpo = {};
+  j.ato = 2;
+  j.frente = {x:1,z:0};
+  j.tempoAto = 0.185;
+  ferir(j,10);
+  atualizarRastro(r,j,0.05,0);
+  animarCorpo(corpo,j,'combo',0);
+  perto(r.copias[0].x,j.x-0.04);
+  perto(r.copias[0].rotacao,0);
+  perto(r.copias[1].x,j.x+corpo.x);
+  perto(r.copias[1].rotacao,corpo.rotacao);
+});

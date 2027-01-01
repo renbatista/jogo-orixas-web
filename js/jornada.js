@@ -125,6 +125,7 @@ function verificarCheckpoint(jogo) {
 export function atualizarJogo(jogo, direcao, acao, dt) {
   jogo.marcha.distancia = 0;
   const zAnterior = jogo.z;
+  const emPausa = jogo.hitstop > 0;
   if (jogo.desmonte) {
     jogo.desmonte.tempo += dt;
     if (jogo.desmonte.tempo >= 1.4) jogo.desmonte = null;
@@ -159,7 +160,6 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
     const visita = caido && fase === regioes[0] ? jogo.inimigos : null;
     const usouForja = acao && !caido && !jogo.ato && fase === regioes[0] && usarForja(jogo);
     if (acao && !usouForja) atacar(jogo);
-    const emPausa = jogo.hitstop > 0;
     combater(jogo, dt, direcao);
     if (jogo.ferreiro?.vida === 0 && !jogo.conexoes.includes('ogum')) {
       concluirOgum(jogo);
@@ -173,14 +173,14 @@ export function atualizarJogo(jogo, direcao, acao, dt) {
       return;
     }
     if (jogo.retorno) return;
-    if (emPausa || jogo.hitstop > 0) {
-      parar(jogo);
+    if (emPausa || jogo.hitstop > 0) parar(jogo);
+    if (jogo.hitstop > 0) {
       if (fase === regioes[0]) atualizarEncontros(jogo);
       return;
     }
   }
 
-  if (!jogo.ato) {
+  if (!jogo.ato && !emPausa) {
     caminhar(jogo, direcao, dt);
     if (jogo.marcha.distancia && distancia(jogo, inicio) > 1.5) jogo.caminhou = true;
   }

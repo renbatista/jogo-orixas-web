@@ -38,3 +38,7 @@ A praça, os serviços e os acessos às fases ficam em um mapa próprio. Não h�
 ## 31/12/2026 — Fase 1 de Ogum, Estrada e Forja
 
 Renan aprovou o [plano em seis fatias](fase-1-ogum.md). São sete áreas em laço, um atalho, três checkpoints e uma arena para o Ferreiro de Ferrugem. A primeira travessia até o chefe deve levar de 15 a 20 minutos com o conteúdo completo. A conexão com Ogum passa a depender da vitória sobre o chefe. A cancela inicial exige apenas o corte.
+
+## Fluidez do protagonista — etapa 1
+
+As folhas atuais continuam em uso, sem interpolação de imagens. A guarda volta antes do fim de cada ato, mantendo as janelas de combate. A respiração, o peso do golpe e o recuo de dano são visuais. O corte desacelera dentro do avanço previsto e deixa um rastro breve nos dois quadros rápidos. A caminhada acelera em 100 ms e freia em 120 ms. A fase do passo acompanha a distância percorrida e fica suspensa em repouso. A velocidade fica fora do save v3.

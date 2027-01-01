@@ -80,16 +80,24 @@ export function animarCorpo(c, jogo, folha, t) {
     if (c.intensidade && (folha === 'andando' || folha === 'desarmadoAndando')) andar(c);
   }
   if (folha === 'combo' && jogo.ato) golpe(c, ATOS[jogo.ato], jogo.tempoAto, jogo.frente);
-  if (jogo.danoVisual > 0 && !jogo.retorno) {
-    const peso = Math.max(0,1-(DURACAO_DANO-jogo.danoVisual)/TEMPO_RECUO)**2;
-    c.x -= jogo.danoX * RECUO_DANO * peso;
-    c.z -= jogo.danoZ * RECUO_DANO * peso;
-    c.rotacao += (Math.sign(jogo.danoX) || 1) * INCLINACAO_DANO * peso;
-  }
+  recuar(c,jogo,0);
+}
+
+// Se o dano chegou depois da amostra, o fantasma conserva a postura anterior.
+function recuar(c,jogo,idade) {
+  const tempo = DURACAO_DANO-jogo.danoVisual-idade;
+  if (!jogo.danoVisual || jogo.retorno || tempo < 0 || tempo >= TEMPO_RECUO) return;
+  const peso = (1-tempo/TEMPO_RECUO)**2;
+  c.x -= jogo.danoX * RECUO_DANO * peso;
+  c.z -= jogo.danoZ * RECUO_DANO * peso;
+  c.rotacao += (Math.sign(jogo.danoX) || 1) * INCLINACAO_DANO * peso;
 }
 
 export function criarRastro() {
-  const copias = Array.from({length:FANTASMAS}, () => ({ folha:'combo', opacidade:0, idade:VIDA_RASTRO }));
+  const copias = Array.from({length:FANTASMAS}, () => ({
+    folha:'combo', quadro:0, linha:0, espelho:false, opacidade:0, idade:VIDA_RASTRO,
+    x:0, y:0, z:0, escalaX:1, escalaY:1, rotacao:0,
+  }));
   return { copias, cursor:0, ato:0, tempo:0, proximo:0, x:0, y:0, z:0 };
 }
 
@@ -130,6 +138,7 @@ export function atualizarRastro(r, jogo, dt, alturaPe) {
     resolver5Dir(jogo.frente,f);
     neutro(f);
     golpe(f,cfg,instante,jogo.frente);
+    recuar(f,jogo,idade);
     const p = trecho > 0 ? (avancoAte(cfg,instante)-antes)/trecho : 1;
     f.x += r.x + (jogo.x-r.x)*p;
     f.y += r.y + (alturaPe-r.y)*p;
