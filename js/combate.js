@@ -177,13 +177,15 @@ function aplicarImpactoAto(jogo, cfg) {
       continue;
     }
     e.vida = Math.max(0, e.vida - cfg.dano);
-    e.preparo = 0;
-    e.golpeVisual = 0;
-    e.impacto = 0.28;
+    const sustentaGolpe = e.vida > 0 && e.preparo > 0 && e.parametros?.firme;
+    if (!sustentaGolpe) {
+      e.preparo = 0;
+      e.golpeVisual = 0;
+      e.impacto = 0.28;
+      const dirEmp = normalizar(dx, dz) ?? jogo.frente;
+      Object.assign(e, moverInimigo(jogo, e, dirEmp.x * cfg.empurrao, dirEmp.z * cfg.empurrao));
+    }
     e.flashBranco = 0.16;
-
-    const dirEmp = normalizar(dx, dz) ?? jogo.frente;
-    Object.assign(e, moverInimigo(jogo, e, dirEmp.x * cfg.empurrao, dirEmp.z * cfg.empurrao));
 
     const morreu = e.vida === 0;
     if (morreu) e.tempoMorte = 0;
@@ -300,8 +302,8 @@ export function combater(jogo, dt, direcao = null) {
       const dxAlvo = jogo.x - e.x;
       if (Math.abs(dxAlvo) > 0.05) e.olharX = dxAlvo > 0 ? 1 : -1;
       e.preparo = cfg.preparo;
-    } else if (!e.golpeVisual) {
-      const perseguir = e.area ? ativo && (e.area === 'arena' || d <= 14)
+    } else if (!e.golpeVisual && !(ativo && cfg.firme && e.espera)) {
+      const perseguir = e.area ? ativo && (e.area === 'arena' || d <= (cfg.perseguicao ?? 14))
         : d < 7.8 && distancia(jogo, e.origem) < 9 && distancia(jogo, inicio) > 5.4;
       const desviar = perseguir && e.area === 'arena';
       const alvo = desviar ? alvoNaArena(e,jogo) : perseguir ? jogo : e.origem;

@@ -38,7 +38,7 @@ test('reservas em piso livre, IDs únicos e áreas de descanso sem encontros', (
       for (const e of criarGrupo(area,onda)) {
         assert.ok(livre(e,['corte']));
         assert.equal(areaOgum(e),area);
-        assert.equal(e.vida,tiposOgum[e.tipo].vida);
+        assert.equal(e.vida,e.parametros.vida);
         assert.ok(!ids.has(e.id));
         ids.add(e.id);
       }
@@ -280,4 +280,25 @@ test('sem checkpoint reinicia nos trilhos e o checkpoint final reinicia apenas a
   assert.ok(vivos(j).every(e=>e.area==='alta' && e.vida===e.vidaMax));
   assert.equal(j.miniChefeOgumDerrotado,true);
   assert.equal(j.ondas.trilhos,2);
+});
+
+test('Trilhos preservam a primeira aproximação e ensinam a sair da marca no segundo combate', () => {
+  const j = partida(81,-50);
+  const [primeiro,segundo] = j.inimigos;
+  assert.equal(primeiro.parametros.firme,undefined);
+  assert.equal(segundo.parametros.firme,true);
+  assert.equal(segundo.vida,105);
+
+  let acertouDurantePreparo = false;
+  let antes = segundo.vida;
+  for (let i=0; i<240 && segundo.vida; i++) {
+    const d = distancia(j,segundo);
+    const ataque = i%5===0 && d<3.15 && j.ato<3 && !j.filaCombo;
+    atualizarJogo(j,{ x:segundo.x-j.x, z:segundo.z-j.z },ataque,1/60);
+    if (antes > segundo.vida && segundo.preparo > 0) acertouDurantePreparo = true;
+    antes = segundo.vida;
+  }
+  assert.equal(acertouDurantePreparo,true);
+  assert.equal(segundo.vida,0);
+  assert.equal(j.vida,88);
 });

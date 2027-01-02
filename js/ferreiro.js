@@ -1,14 +1,25 @@
-import { criarInimigo } from './inimigos.js';
+import { criarInimigo, tiposOgum } from './inimigos.js';
 import { distancia } from './mapa.js';
 import { deslocar } from './movimento.js';
 import { avisar } from './puzzles-ogum.js';
 import { arenaOgum, pisoArena, acessoArena, estruturasOgum, portaoChefe } from './ogum.js';
 
 export const golpes = {
-  martelo: { preparo:1.8, raio:2.3, dano:30, pausa:2.45 },
-  onda: { raio:4.7, dano:12, duracao:0.72 },
-  corrente: { preparo:1.9, raio:5.6, dano:18, pausa:2.25 },
+  martelo: { preparo:tiposOgum.ferreiro.preparo, raio:2.3, dano:19, pausa:3.0 },
+  onda: { raio:4.4, dano:8, duracao:0.85 },
+  corrente: { preparo:2.05, raio:4.8, dano:13, pausa:2.85 },
 };
+
+const desfecho = {
+  velocidade: 3.1,
+  raioCorrente: 5.4,
+  preparoMartelo: 1.85,
+  preparoSegundoMartelo: 1.6,
+  intervaloMartelos: 0.9,
+};
+
+const danoNaGuarda = 0.20;
+const danoNaRecuperacao = 0.75;
 
 export function entrarNaArena(jogo) {
   if (jogo.ferreiro || !acessoArena(jogo) || jogo.z > portaoChefe.z-0.9 ||
@@ -65,7 +76,7 @@ function chamar(jogo,quantidade) {
   const livres = pontos.filter(p => !jogo.inimigos.some(e => e.area === 'arena' && e.vida && distancia(p,e)<1.5));
   livres.sort((a,b) => distancia(b,jogo)-distancia(a,jogo));
   for (const [i,p] of livres.slice(0,quantidade).entries()) {
-    jogo.inimigos.push(criarInimigo('reforco-'+jogo.ferreiro.fase+'-'+i,p.x,p.z,'menor','arena'));
+    jogo.inimigos.push(criarInimigo('reforco-'+jogo.ferreiro.fase+'-'+i,p.x,p.z,'menor','arena','reforco'));
   }
 }
 
@@ -83,6 +94,11 @@ export const travasArena = arenaOgum.reservas.foles.map(([x,z],i) => ({
       chamar(jogo,1);
       avisar(jogo,'Blindagem pela metade · Um constructo se soltou');
     } else {
+      // O último fole interrompe o ataque e abre uma janela para chegar ao núcleo.
+      e.preparo = 0;
+      e.repetir = false;
+      e.onda = null;
+      e.espera = golpes.martelo.pausa;
       avisar(jogo,'Forja apagada · Núcleo exposto');
     }
   },
@@ -103,9 +119,9 @@ function preparar(e,jogo,tipo,segunda = false) {
   const alvo = tipo === 'martelo' ? jogo : e;
   e.ataque = { tipo, x:alvo.x, z:alvo.z, ...golpe };
   if (e.fase === 3) {
-    if (tipo === 'corrente') e.ataque.raio = 6.7;
+    if (tipo === 'corrente') e.ataque.raio = desfecho.raioCorrente;
     else {
-      e.ataque.preparo = segunda ? 1.3 : 1.55;
+      e.ataque.preparo = segunda ? desfecho.preparoSegundoMartelo : desfecho.preparoMartelo;
       e.ataque.segunda = segunda;
     }
   }
@@ -117,7 +133,7 @@ function impacto(e,jogo,ferir) {
   const a = e.ataque;
   if (distancia(jogo,a) <= a.raio && !protegido(a,jogo)) ferir(jogo,a.dano);
   e.repetir = a.tipo === 'martelo' && e.fase === 3 && !a.segunda;
-  e.espera = e.repetir ? 0.8 : a.pausa;
+  e.espera = e.repetir ? desfecho.intervaloMartelos : a.pausa;
   e.golpeVisual = 0.36;
   if (a.tipo === 'martelo') {
     e.onda = { x:a.x, z:a.z, tempo:0, raio:a.raio };
@@ -128,7 +144,7 @@ export function golpearFerreiro(jogo,dano) {
   const e = jogo.ferreiro;
   const antes = e.vida;
   // A guarda abre na recuperação. A blindagem não se rompe por força bruta.
-  const recebido = blindado(e) ? 1+e.foles.length : Math.round(dano*(e.espera>0 ? 0.29 : 0.09));
+  const recebido = blindado(e) ? 1+e.foles.length : Math.round(dano * (e.espera > 0 && !e.repetir ? danoNaRecuperacao : danoNaGuarda));
   const limiar = e.vidaMax*0.3;
   e.vida = Math.max(blindado(e) ? limiar+1 : 0, antes-recebido);
   e.flashBranco = 0.12;
@@ -168,12 +184,12 @@ export function atualizarFerreiro(e,jogo,dt,ferir) {
   }
   e.ataque = null;
   e.olharX = jogo.x-e.x;
-  if (distancia(jogo,e) <= 4.5 && !protegido(e,jogo)) {
+  if (distancia(jogo,e) <= e.parametros.alcance && !protegido(e,jogo)) {
     preparar(e,jogo,blindado(e) ? 'corrente' : e.proximo);
     return;
   }
   const alvo = alvoNaArena(e,jogo);
-  const passo = Math.min(1,dt*(e.fase === 3 ? 3.75 : e.parametros.velocidade)/Math.max(0.01,distancia(e,alvo)));
+  const passo = Math.min(1,dt*(e.fase === 3 ? desfecho.velocidade : e.parametros.velocidade)/Math.max(0.01,distancia(e,alvo)));
   const destino = deslocar(e,(alvo.x-e.x)*passo,(alvo.z-e.z)*passo,jogo.poderes);
   const d = distancia(e,destino);
   Object.assign(e,destino,{ andando:d>0, passo:e.passo+d*1.9 });
@@ -197,7 +213,7 @@ export function criarEstadoVisualFerreiro(e) {
     tempoDano: 0,
     faseAnterior: e?.fase ?? 1,
     nucleoAnterior: e ? (e.fase >= 2 && !blindado(e)) : false,
-    vidaAnterior: e?.vida ?? 900,
+    vidaAnterior: e?.vida ?? tiposOgum.ferreiro.vida,
   };
 }
 
@@ -271,7 +287,7 @@ export function poseFerreiro(e, visual, dt = 0) {
   }
 
   if (a?.tipo === 'martelo' && e.espera > 0) {
-    const pausa = e.repetir ? 0.8 : a.pausa;
+    const pausa = e.repetir ? desfecho.intervaloMartelos : a.pausa;
     return { folha: 'martelo', quadro: e.espera > pausa * 0.45 ? 6 : 7, espelho };
   }
 

@@ -64,7 +64,7 @@ test('após as ondas, cada corrente frouxa solta só um menor e se refaz ao fim 
     assert.equal(j.correnteSolta,c.id);
     assert.equal(j.arena,null);
     assert.ok(correntesPatio.every(a => !a.disponivel(j)));
-    combo(j,2);
+    combo(j,3);
     assert.equal(vivos[0].vida,0);
     assert.ok(c.disponivel(j));
     assert.deepEqual(j.desbloqueios,[]);

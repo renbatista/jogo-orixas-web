@@ -6,22 +6,22 @@ import { criarInimigo } from './inimigos.js';
 const grupos = {
   trilhos: [
     [['menor', 0, 0]],
-    [['menor', 6, -18]],
+    [['menor', 6, -18, 'sentinela']],
   ],
   patio: [
     [['menor', -3, 1], ['menor', 4, -3]],
-    [['menor', -5, -4], ['menor', 5, 2], ['menor', 0, -6]],
-    [['menor', -5, 2], ['menor', 5, -3], ['automato', 0, -5]],
+    [['menor', -5, -4], ['menor', 5, 2, 'sentinela'], ['menor', 0, -6, 'sentinela']],
+    [['menor', -5, 2], ['menor', 5, -3, 'sentinela'], ['automato', 0, -5]],
   ],
   ramal: [[['maior', 0, 0]]],
-  alta: [[['menor', -2, 5], ['menor', 3, 1], ['automato', 0, -4]]],
+  alta: [[['menor', -2, 5, 'sentinela'], ['menor', 3, 1, 'sentinela'], ['automato', 0, -4]]],
 };
 
 export function criarGrupo(area, onda = 1) {
   const r = area.reservas;
   const [x,z] = r.encontro ?? r.miniChefe ?? r.carga;
-  return grupos[area.id][onda-1].map(([tipo,dx,dz],i) =>
-    criarInimigo(ogumId(area.id,onda,i), x+dx, z+dz, tipo, area.id));
+  return grupos[area.id][onda-1].map(([tipo,dx,dz,perfil],i) =>
+    criarInimigo(ogumId(area.id,onda,i), x+dx, z+dz, tipo, area.id, perfil));
 }
 
 function ogumId(area, onda, i) {

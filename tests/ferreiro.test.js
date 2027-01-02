@@ -32,7 +32,7 @@ function cortar(j) {
   andar(j,18);
 }
 function aquecer(j) {
-  j.ferreiro.vida = 590;
+  j.ferreiro.vida = 522;
   golpearFerreiro(j,40);
   assert.ok(blindado(j.ferreiro));
 }
@@ -63,7 +63,7 @@ test('portão selado antes do mini-chefe, passagem livre depois e luta sem saíd
   assert.equal(j.ferreiro,null);
   j.miniChefeOgumDerrotado = true;
   andar(j,16,norte);
-  assert.equal(j.ferreiro.vida,900);
+  assert.equal(j.ferreiro.vida,800);
   assert.equal(j.arena,'arena');
   assert.equal(j.checkpointOgum,'portao');
   assert.ok(mover(j,sul,4,j.poderes).z <= -420.8);
@@ -72,8 +72,8 @@ test('portão selado antes do mini-chefe, passagem livre depois e luta sem saíd
 });
 
 test('martelada fixa o alvo no preparo, onda alcança o anel e correr permite escapar de ambos', () => {
-  for (const [passos,vida] of [[0,70],[12,88],[22,100]]) {
-    const j = partida();
+  for (const [passos,vida] of [[0,81],[12,92],[22,100]]) {
+    const j = partida(80,-426.4);
     const e = j.ferreiro;
     e.espera = 0;
     andar(j);
@@ -88,8 +88,8 @@ test('martelada fixa o alvo no preparo, onda alcança o anel e correr permite es
   }
 });
 
-test('varredura dá 18, pode ser evitada por distância e o fole protege atrás da base', () => {
-  for (const [x,z,vida] of [[74,-433,82],[74,-426,100],[67.85,-433,100]]) {
+test('varredura dá 13, pode ser evitada por distância e o fole protege atrás da base', () => {
+  for (const [x,z,vida] of [[74,-433,87],[74,-426,100],[67.85,-433,100]]) {
     const j = partida(74,-433);
     const e = j.ferreiro;
     Object.assign(e,{ x:72.7,z:-433,espera:0,proximo:'corrente' });
@@ -98,7 +98,7 @@ test('varredura dá 18, pode ser evitada por distância e o fole protege atrás 
     Object.assign(j,{x,z});
     assert.ok(livre(j,j.poderes));
     assert.equal(protegido(e,j),x===67.85);
-    andar(j,40);
+    andar(j,43);
     assert.equal(j.vida,vida);
   }
 });
@@ -119,9 +119,11 @@ test('os foles exigem fase 2, cada elo apaga uma vez e o núcleo libera dano dir
   assert.deepEqual(e.foles,[0]);
   cortarFole(j,1);
   assert.equal(blindado(e),false);
-  assert.ok(golpearFerreiro(j,40)>2);
+  assert.equal(e.preparo,0);
+  assert.ok(e.espera>2);
+  assert.equal(golpearFerreiro(j,40),30);
   assert.match(objetivoFerreiro(j)[1],/núcleo/);
-  e.vida = 271;
+  e.vida = 241;
   golpearFerreiro(j,40);
   assert.equal(e.fase,3);
   assert.equal(vivos(j).length,3);
@@ -135,7 +137,7 @@ test('insistir na blindagem não pula as correntes nem concede vitória', () => 
   aquecer(j);
   for (let i=0; i<1000; i++) golpearFerreiro(j,40);
   assert.equal(j.ferreiro.fase,2);
-  assert.ok(j.ferreiro.vida>270);
+  assert.ok(j.ferreiro.vida>240);
   assert.deepEqual(j.conexoes,[]);
 });
 
@@ -154,7 +156,18 @@ test('fase 3 prepara duas marteladas separadas e uma varredura maior com tempo d
     if (sequencia.length === 2) assert.ok(anterior.segunda);
   }
   assert.deepEqual(sequencia,['martelo','martelo','corrente']);
-  assert.equal(anterior.raio,6.7);
+  assert.equal(anterior.raio,5.4);
+});
+
+test('o Ferreiro abre a guarda na recuperação, sem abrir entre as duas marteladas', () => {
+  const j = partida();
+  const e = j.ferreiro;
+  Object.assign(e,{ espera:0, preparo:1 });
+  assert.equal(golpearFerreiro(j,40),8);
+  Object.assign(e,{ espera:3, preparo:0 });
+  assert.equal(golpearFerreiro(j,40),30);
+  e.repetir = true;
+  assert.equal(golpearFerreiro(j,40),8);
 });
 
 test('o Ferreiro contorna a fornalha e não atravessa a base', () => {
@@ -182,7 +195,7 @@ test('morrer no combate apaga reforços e restaura os dois foles e o chefe no pr
   assert.ok(acessoArena(j));
   andar(j,25,norte);
   assert.equal(j.ferreiro.fase,1);
-  assert.equal(j.ferreiro.vida,900);
+  assert.equal(j.ferreiro.vida,800);
   assert.deepEqual(j.ferreiro.foles,[]);
   assert.equal(j.cortaveis.filter(c => travasArena.includes(c)).length,2);
 });
@@ -231,7 +244,7 @@ test('save inválido não burla o portão e recarregar uma luta restaura o chefe
   const j = partida();
   aquecer(j);
   salvar(j);
-  assert.equal(iniciarJornada(carregar()).ferreiro.vida,900);
+  assert.equal(iniciarJornada(carregar()).ferreiro.vida,800);
   disco.dados.miniChefeOgumDerrotado = 'true';
   disco.dados.conexoes = 'ogum';
   assert.equal(distancia(carregar(),checkpoints[2]),0);

@@ -206,6 +206,10 @@ export function orientacao(jogo, toque) {
     return jogo.ferreiro.ataque.tipo === 'martelo' ? 'Martelo · Saia da marca e da onda'
       : 'Corrente · Afaste-se ou use os foles como abrigo';
   }
+  if (jogo.ferreiro?.ataque && jogo.ferreiro.espera > 0 && !jogo.ferreiro.repetir &&
+      !jogo.ferreiro.onda && (jogo.ferreiro.fase !== 2 || jogo.ferreiro.foles.length === 2)) {
+    return 'Ferreiro se recuperando · Hora de atacar';
+  }
   if (jogo.vista) return 'Vista da estrada · Mova-se para voltar';
   if (interacao(jogo) === 'Olhar') return toque ? 'Toque em Olhar · Mirante' : 'Espaço ou J · Olhar a estrada';
   if (jogo.tempoMensagem > 0) return jogo.mensagem;
@@ -221,11 +225,13 @@ export function orientacao(jogo, toque) {
   }
   if (regiaoEm(jogo) === regioes[0]) {
     const area = areaOgum(jogo).id;
+    const sentinela = jogo.inimigos.find(e =>
+      e.area === area && e.vida && !e.emPausa && e.parametros?.firme &&
+      distancia(jogo,e) < e.parametros.alcance + 1.4);
+    if (sentinela?.preparo > 0) return 'Golpe pesado · Saia do círculo';
+    if (sentinela?.espera > 0) return 'Agora · Acerte o combo na recuperação';
     if (area === 'trilhos' && jogo.inimigos.some(e => e.area === area && !e.emPausa && e.vida && distancia(jogo,e)<13)) {
       return toque ? 'Toque em Atacar em sequência para combinar golpes' : 'Espaço ou J em sequência · Combine os cortes';
-    }
-    if (jogo.inimigos.some(e => e.area === area && e.tipo === 'automato' && e.preparo > 0)) {
-      return 'Golpe pesado · Saia do círculo';
     }
     const dica = dicaPerigo(jogo);
     if (dica) return dica;
